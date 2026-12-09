@@ -1,661 +1,197 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ultra Night Camera — Vivo Zoom & Anti-Lag</title>
-  <style>
-    :root {
-      --bg: #07080c;
-      --panel: rgba(16, 19, 28, 0.78);
-      --border: rgba(255, 255, 255, 0.12);
-      --text: #f3f5fa;
-      --muted: #9aa3b8;
-      --accent: #f5b942;
-      --accent-2: #4ea8de;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      overflow: hidden;
-    }
-
-    .app {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      background: #000;
-    }
-
-    .viewfinder {
-      position: relative;
-      flex: 1;
-      width: 100%;
-      overflow: hidden;
-      background: #050609;
-      touch-action: none;
-    }
-
-    /* Video ẩn làm nguồn cấp khung hình nhẹ cho canvas */
-    video#rawVideo {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    canvas#camCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      object-fit: cover;
-      transform-origin: center center;
-      will-change: transform;
-    }
-
-    .focus-ring {
-      position: absolute;
-      width: 68px;
-      height: 68px;
-      border: 2px solid var(--accent);
-      border-radius: 50%;
-      transform: translate(-50%, -50%) scale(1.2);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      box-shadow: 0 0 14px rgba(245, 185, 66, 0.45);
-    }
-
-    .focus-ring.active {
-      opacity: 1;
-      transform: translate(-50%, -50%) scale(1);
-    }
-
-    /* Thanh trên cùng */
-    .top-bar {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 10;
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: linear-gradient(to bottom, rgba(0,0,0,0.72), transparent);
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 600;
-      backdrop-filter: blur(10px);
-      cursor: pointer;
-    }
-
-    .pill.on {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .fps-badge {
-      font-variant-numeric: tabular-nums;
-      color: var(--muted);
-    }
-
-    /* Cụm điều khiển phía dưới */
-    .bottom-controls {
-      position: relative;
-      z-index: 10;
-      padding: 10px 14px 18px;
-      background: linear-gradient(to top, rgba(6,7,11,0.95) 75%, rgba(6,7,11,0.65), transparent);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    /* Preset Zoom kiểu Vivo */
-    .zoom-bar {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .zoom-btn {
-      min-width: 44px;
-      height: 34px;
-      padding: 0 10px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--panel);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .zoom-btn.active {
-      background: var(--accent);
-      color: #111;
-      border-color: var(--accent);
-      transform: scale(1.06);
-    }
-
-    .slider-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .slider-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 8px 12px;
-    }
-
-    .slider-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 4px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-      margin: 0;
-      height: 20px;
-    }
-
-    .shutter-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-top: 4px;
-    }
-
-    .shutter-btn {
-      width: 68px;
-      height: 68px;
-      border-radius: 50%;
-      border: 4px solid #fff;
-      background: rgba(255, 255, 255, 0.18);
-      cursor: pointer;
-      position: relative;
-    }
-
-    .shutter-btn:active {
-      transform: scale(0.94);
-    }
-
-    .shutter-btn::after {
-      content: "";
-      position: absolute;
-      inset: 6px;
-      border-radius: 50%;
-      background: #fff;
-    }
-
-    .thumb-preview {
-      width: 48px;
-      height: 48px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #141822;
-      object-fit: cover;
-      cursor: pointer;
-    }
-
-    .status-msg {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      background: rgba(7, 8, 12, 0.92);
-      z-index: 20;
-      gap: 12px;
-    }
-
-    .status-msg.hidden {
-      display: none;
-    }
-
-    .btn-primary {
-      padding: 10px 18px;
-      border-radius: 999px;
-      border: none;
-      background: var(--accent);
-      color: #111;
-      font-weight: 700;
-      cursor: pointer;
-    }
-  </style>
+<meta charset="utf-8">
+<title>Camera chống chói</title>
+<meta name="claude:search" content="Camera chống chói: mở camera điện thoại và xử lý ảnh ngay khi xem để giảm vùng sáng chói, nâng chi tiết vùng tối. Có thanh trượt chỉnh mức giảm chói, và cho chọn ảnh có sẵn để xử lý. Giao diện tối, dùng được trên điện thoại. Giống chế độ HDR đơn giản.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14161a;--panel:#1e2228;--text:#eef1f4;--mute:#9aa3ad;--accent:#ffb400;--accent-ink:#1a1400;--line:#2f353d;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f3f1ec;--panel:#fff;--text:#1b1d20;--mute:#5d646c;--accent:#e09a00;--accent-ink:#1a1200;--line:#d9d5cb;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f3f1ec;--panel:#fff;--text:#1b1d20;--mute:#5d646c;--accent:#e09a00;--accent-ink:#1a1200;--line:#d9d5cb;color-scheme:light}
+:root[data-theme="dark"]{--bg:#14161a;--panel:#1e2228;--text:#eef1f4;--mute:#9aa3ad;--accent:#ffb400;--accent-ink:#1a1400;--line:#2f353d;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.6rem;font-weight:800;margin:4px 0 2px;letter-spacing:-.01em}
+p.sub{margin:0 0 14px;color:var(--mute);font-size:.92rem}
+.view{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;border:1px solid var(--line)}
+.view canvas,.view img{width:100%;height:100%;object-fit:contain;display:block}
+.view .empty{position:absolute;padding:24px;text-align:center;color:#c8ced5;font-size:.95rem}
+.tag{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;font-size:.78rem;padding:3px 10px;border-radius:99px}
+.bar{display:flex;gap:10px;margin:12px 0;flex-wrap:wrap}
+button,label.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:12px 16px;border-radius:12px;cursor:pointer;flex:1;text-align:center;min-width:120px}
+button.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:focus-visible,label.btn:focus-within,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[disabled]{opacity:.45;cursor:not-allowed}
+.ctl{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 16px 12px}
+.ctl div{margin-top:10px}
+.ctl label{display:flex;justify-content:space-between;font-size:.9rem}
+.ctl output{color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+#msg{color:var(--mute);font-size:.88rem;min-height:1.4em;margin:8px 2px}
+#res{margin-top:14px}
+#res h2{font-size:1.05rem;margin:0 0 8px}
+#res img{width:100%;border-radius:12px;border:1px solid var(--line)}
+input[type=file]{display:none}
+</style>
 </head>
 <body>
-  <div class="app">
-    <div class="top-bar">
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button id="btnAntiShake" class="pill on" type="button">Chống rung: BẬT</button>
-        <button id="btnEco" class="pill" type="button">Tiết kiệm: THƯỜNG</button>
-        <button id="btnCamFacing" class="pill" type="button">Cam sau</button>
-      </div>
-      <span id="fpsBadge" class="pill fps-badge">-- FPS</span>
-    </div>
+<main>
+<h1>Camera chống chói</h1>
+<p class="sub">Giảm vùng quá sáng, kéo chi tiết vùng tối lên. Xử lý ngay trên máy, không gửi ảnh đi đâu.</p>
 
-    <div id="viewfinder" class="viewfinder">
-      <video id="rawVideo" playsinline autoplay muted></video>
-      <canvas id="camCanvas"></canvas>
-      <div id="focusRing" class="focus-ring"></div>
+<div class="view">
+  <canvas id="cv"></canvas>
+  <span class="tag" id="tag" hidden>Đã chống chói</span>
+  <div class="empty" id="empty">Bật camera hoặc chọn một ảnh để bắt đầu.</div>
+</div>
 
-      <div id="statusBox" class="status-msg">
-        <div id="statusText">Đang khởi tạo camera...</div>
-        <button id="btnRetry" class="btn-primary" type="button">Bật lại Camera</button>
-      </div>
-    </div>
+<div class="bar">
+  <button id="bStart" class="main">Bật camera</button>
+  <button id="bShot" disabled>Chụp</button>
+  <label class="btn" tabindex="0">Chọn ảnh<input type="file" id="file" accept="image/*"></label>
+</div>
+<div id="msg" role="status"></div>
 
-    <div class="bottom-controls">
-      <!-- Các mức zoom nhanh kiểu Vivo -->
-      <div class="zoom-bar">
-        <button class="zoom-btn active" data-zoom="1" type="button">1x</button>
-        <button class="zoom-btn" data-zoom="2" type="button">2x</button>
-        <button class="zoom-btn" data-zoom="3" type="button">3x</button>
-        <button class="zoom-btn" data-zoom="5" type="button">5x</button>
-      </div>
+<div class="ctl">
+  <div><label for="g">Giảm chói <output id="og">70</output></label><input type="range" id="g" min="0" max="100" value="70"></div>
+  <div><label for="s">Nâng vùng tối <output id="os">50</output></label><input type="range" id="s" min="0" max="100" value="50"></div>
+  <div><label for="c">Tương phản <output id="oc">20</output></label><input type="range" id="c" min="0" max="100" value="20"></div>
+  <div id="expW" hidden><label for="e">Phơi sáng camera <output id="oe">0</output></label><input type="range" id="e" step="1"></div>
+  <div><label style="gap:10px;justify-content:flex-start"><input type="checkbox" id="cmp"> Giữ để xem ảnh gốc (so sánh)</label></div>
+</div>
 
-      <div class="slider-row">
-        <div class="slider-box">
-          <div class="slider-label">
-            <span>Zoom mượt</span>
-            <span id="zoomVal">1.0x</span>
-          </div>
-          <input id="zoomRange" type="range" min="1" max="5" step="0.1" value="1" />
-        </div>
+<section id="res" hidden>
+  <h2>Ảnh vừa chụp</h2>
+  <img id="out" alt="Ảnh đã chống chói">
+  <p class="sub" style="margin-top:8px">Nhấn giữ ảnh (điện thoại) hoặc bấm chuột phải (máy tính) để lưu.</p>
+</section>
+</main>
 
-        <div class="slider-box">
-          <div class="slider-label">
-            <span>Tăng sáng đêm</span>
-            <span id="nightVal">120%</span>
-          </div>
-          <input id="nightRange" type="range" min="80" max="200" step="5" value="120" />
-        </div>
-      </div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true});
+var video=document.createElement('video');video.setAttribute('playsinline','');video.setAttribute('autoplay','');video.playsInline=true;video.muted=true;video.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';document.body.appendChild(video);
+var stream=null,track=null,still=null,raf=0,lut=new Uint8ClampedArray(256);
 
-      <div class="shutter-row">
-        <button id="btnTorch" class="pill" type="button">Flash: TẮT</button>
-        <button id="btnShutter" class="shutter-btn" type="button" aria-label="Chụp ảnh"></button>
-        <img id="lastPhoto" class="thumb-preview" alt="Ảnh vừa chụp" />
-      </div>
-    </div>
-  </div>
+function buildLut(){
+  var g=$('g').value/100,s=$('s').value/100,c=$('c').value/100;
+  var k=1-0.55*g,gain=1+0.12*g,gam=1/(1+0.9*s);
+  for(var i=0;i<256;i++){
+    var x=Math.pow(i/255,gam);
+    if(x>k){x=k+(1-k)*(1-Math.exp(-(x-k)/(1-k)))}
+    x*=gain;
+    x=(x-0.5)*(1+c)+0.5;
+    lut[i]=Math.max(0,Math.min(1,x))*255;
+  }
+}
+function process(w,h,raw){
+  if($('cmp').checked)return;
+  var im=ctx.getImageData(0,0,w,h),d=im.data;
+  for(var i=0;i<d.length;i+=4){
+    var r=d[i],g=d[i+1],b=d[i+2];
+    var L=(0.299*r+0.587*g+0.114*b)|0;
+    var sc=lut[L]/(L||1);if(L===0)sc=0;if(sc>4)sc=4;
+    if(L===0){var v=lut[0];d[i]=d[i+1]=d[i+2]=v;continue}
+    d[i]=r*sc;d[i+1]=g*sc;d[i+2]=b*sc;
+  }
+  ctx.putImageData(im,0,0);
+}
+function drawSrc(src,sw,sh,maxW){
+  var sc=Math.min(1,maxW/sw),w=Math.round(sw*sc),h=Math.round(sh*sc);
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  ctx.drawImage(src,0,0,w,h);
+  process(w,h);
+  $('tag').hidden=$('cmp').checked;
+  $('tag').hidden=$('cmp').checked;
+}
+function loop(){
+  if(video.readyState>=2&&video.videoWidth>0){buildLut();drawSrc(video,video.videoWidth,video.videoHeight,640)}
+  raf=requestAnimationFrame(loop);
+}
+function say(t){$('msg').textContent=t}
 
-  <script>
-    const rawVideo = document.getElementById("rawVideo");
-    const camCanvas = document.getElementById("camCanvas");
-    const ctx = camCanvas.getContext("2d", { alpha: false, desynchronized: true });
-
-    const btnAntiShake = document.getElementById("btnAntiShake");
-    const btnEco = document.getElementById("btnEco");
-    const btnCamFacing = document.getElementById("btnCamFacing");
-    const btnTorch = document.getElementById("btnTorch");
-    const btnShutter = document.getElementById("btnShutter");
-    const btnRetry = document.getElementById("btnRetry");
-    const lastPhoto = document.getElementById("lastPhoto");
-    const fpsBadge = document.getElementById("fpsBadge");
-    const statusBox = document.getElementById("statusBox");
-    const statusText = document.getElementById("statusText");
-    const viewfinder = document.getElementById("viewfinder");
-    const focusRing = document.getElementById("focusRing");
-
-    const zoomRange = document.getElementById("zoomRange");
-    const zoomVal = document.getElementById("zoomVal");
-    const nightRange = document.getElementById("nightRange");
-    const nightVal = document.getElementById("nightVal");
-    const zoomBtns = Array.from(document.querySelectorAll(".zoom-btn"));
-
-    let stream = null;
-    let videoTrack = null;
-    let facingMode = "environment";
-    let antiShakeOn = true;
-    let ecoMode = false;
-    let torchOn = false;
-
-    let targetZoom = 1.0;
-    let currentZoom = 1.0;
-    let nightBoost = 120; // % độ sáng
-
-    // Chống rung nhẹ bằng dịch chuyển mượt theo chuyển động khung hình
-    let prevGray = null;
-    let shakeX = 0;
-    let shakeY = 0;
-    const sampleCanvas = document.createElement("canvas");
-    sampleCanvas.width = 64;
-    sampleCanvas.height = 36;
-    const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
-
-    // Đếm FPS và giới hạn nhịp render chống lag
-    let lastRenderTime = 0;
-    let frameCount = 0;
-    let fpsTimer = performance.now();
-    let rafId = null;
-
-    function setStatus(msg, showRetry = false) {
-      statusText.textContent = msg;
-      statusBox.classList.remove("hidden");
-      btnRetry.style.display = showRetry ? "inline-block" : "none";
+$('bStart').onclick=function(){
+  if(stream){stop();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('Trình duyệt hoặc khung xem này không cho mở camera. Dùng nút "Chọn ảnh" để chụp bằng camera máy rồi xử lý.');return}
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false}).then(function(s){
+    stream=s;track=s.getVideoTracks()[0];video.srcObject=s;var pp=video.play();if(pp&&pp.catch)pp.catch(function(){});still=null;setTimeout(function(){if(stream&&!(video.videoWidth>0))say('Camera đã bật nhưng chưa có hình. Thử bấm Tắt camera rồi Bật lại, hoặc dùng nút "Chọn ảnh".')},3000);
+    $('empty').hidden=true;$('bStart').textContent='Tắt camera';$('bShot').disabled=false;say('');
+    setupExposure();cancelAnimationFrame(raf);loop();
+  }).catch(function(e){
+    say('Không mở được camera ('+(e&&e.name?e.name:'lỗi')+'). Hãy cho phép quyền camera, hoặc dùng nút "Chọn ảnh".');
+  });
+};
+function stop(){
+  cancelAnimationFrame(raf);
+  if(stream){stream.getTracks().forEach(function(t){t.stop()})}
+  stream=null;track=null;$('bStart').textContent='Bật camera';$('bShot').disabled=true;$('expW').hidden=true;
+}
+function setupExposure(){
+  try{
+    var cap=track.getCapabilities&&track.getCapabilities();
+    if(cap&&cap.exposureCompensation){
+      var e=$('e'),ec=cap.exposureCompensation;
+      e.min=ec.min;e.max=ec.max;e.step=ec.step||0.5;
+      var v=Math.max(ec.min,Math.min(0,ec.max));e.value=v;$('oe').textContent=v;
+      track.applyConstraints({advanced:[{exposureCompensation:v}]}).catch(function(){});
+      $('expW').hidden=false;
     }
+  }catch(x){}
+}
+$('e').oninput=function(){
+  $('oe').textContent=this.value;
+  if(track)track.applyConstraints({advanced:[{exposureCompensation:+this.value}]}).catch(function(){});
+};
+['g','s','c'].forEach(function(id){
+  $(id).oninput=function(){$('o'+id).textContent=this.value;if(still){buildLut();renderStill()}};
+});
+$('cmp').onchange=function(){if(still){buildLut();renderStill()}};
+['pointerdown'].forEach(function(){});
 
-    function hideStatus() {
-      statusBox.classList.add("hidden");
-    }
-
-    function syncZoomUI(val) {
-      zoomRange.value = val.toFixed(1);
-      zoomVal.textContent = `${Number(val).toFixed(1)}x`;
-      zoomBtns.forEach((b) => {
-        const z = parseFloat(b.dataset.zoom);
-        b.classList.toggle("active", Math.abs(val - z) < 0.15);
-      });
-    }
-
-    async function applyHardwareZoomIfSupported(zoomLevel) {
-      if (!videoTrack) return;
-      const caps = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
-      if (caps.zoom) {
-        const hwZoom = Math.min(caps.zoom.max, Math.max(caps.zoom.min, zoomLevel));
-        try {
-          await videoTrack.applyConstraints({ advanced: [{ zoom: hwZoom }] });
-        } catch (_) {}
-      }
-    }
-
-    function setZoom(val, syncSlider = true) {
-      targetZoom = Math.min(5, Math.max(1, Number(val)));
-      if (syncSlider) syncZoomUI(targetZoom);
-      applyHardwareZoomIfSupported(targetZoom);
-    }
-
-    async function startCamera() {
-      setStatus("Đang mở camera...", false);
-      if (stream) {
-        stream.getTracks().forEach((t) => t.stop());
-      }
-
-      // Chế độ thường ưu tiên mượt nhẹ máy; chế độ tiết kiệm giảm độ phân giải sâu hơn
-      const idealW = ecoMode ? 960 : 1280;
-      const idealH = ecoMode ? 540 : 720;
-      const idealFps = ecoMode ? 24 : 30;
-
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: {
-            facingMode: { ideal: facingMode },
-            width: { ideal: idealW, max: 1280 },
-            height: { ideal: idealH, max: 720 },
-            frameRate: { ideal: idealFps, max: 30 }
-          }
-        });
-
-        rawVideo.srcObject = stream;
-        await rawVideo.play();
-        videoTrack = stream.getVideoTracks()[0] || null;
-
-        resizeCanvas();
-        hideStatus();
-        applyHardwareZoomIfSupported(targetZoom);
-
-        if (!rafId) {
-          rafId = requestAnimationFrame(renderLoop);
-        }
-      } catch (err) {
-        setStatus("Không mở được camera. Hãy kiểm tra quyền Camera trên Chrome và dùng HTTPS.", true);
-      }
-    }
-
-    function resizeCanvas() {
-      const rect = viewfinder.getBoundingClientRect();
-      const dpr = ecoMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
-      camCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
-      camCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
-    }
-
-    function updateAntiShake() {
-      if (!antiShakeOn || rawVideo.readyState < 2) {
-        shakeX *= 0.8;
-        shakeY *= 0.8;
-        return;
-      }
-
-      sampleCtx.drawImage(rawVideo, 0, 0, sampleCanvas.width, sampleCanvas.height);
-      const data = sampleCtx.getImageData(0, 0, sampleCanvas.width, sampleCanvas.height).data;
-      const len = sampleCanvas.width * sampleCanvas.height;
-      const gray = new Float32Array(len);
-
-      for (let i = 0, p = 0; i < len; i++, p += 4) {
-        gray[i] = data[p] * 0.3 + data[p + 1] * 0.59 + data[p + 2] * 0.11;
-      }
-
-      if (prevGray) {
-        let dxSum = 0;
-        let dySum = 0;
-        let count = 0;
-        const w = sampleCanvas.width;
-
-        // Lấy mẫu cách quãng để cực nhẹ CPU
-        for (let y = 2; y < sampleCanvas.height - 2; y += 2) {
-          for (let x = 2; x < w - 2; x += 2) {
-            const idx = y * w + x;
-            const diff = gray[idx] - prevGray[idx];
-            if (Math.abs(diff) > 4) {
-              const gx = gray[idx + 1] - gray[idx - 1];
-              const gy = gray[idx + w] - gray[idx - w];
-              if (Math.abs(gx) > 8) dxSum += -(diff / gx);
-              if (Math.abs(gy) > 8) dySum += -(diff / gy);
-              count++;
-            }
-          }
-        }
-
-        if (count > 8) {
-          const targetX = Math.max(-14, Math.min(14, (dxSum / count) * 6));
-          const targetY = Math.max(-14, Math.min(14, (dySum / count) * 6));
-          shakeX += (targetX - shakeX) * 0.35;
-          shakeY += (targetY - shakeY) * 0.35;
-        } else {
-          shakeX *= 0.82;
-          shakeY *= 0.82;
-        }
-      }
-      prevGray = gray;
-    }
-
-    function renderLoop(now) {
-      rafId = requestAnimationFrame(renderLoop);
-
-      // Tạm dừng vẽ khi chuyển sang tab khác để không tốn máy
-      if (document.hidden) return;
-
-      const minInterval = ecoMode ? 1000 / 24 : 1000 / 30;
-      if (now - lastRenderTime < minInterval) return;
-      lastRenderTime = now;
-
-      if (rawVideo.readyState >= 2 && rawVideo.videoWidth > 0) {
-        currentZoom += (targetZoom - currentZoom) * 0.22;
-        if (Math.abs(currentZoom - targetZoom) < 0.005) {
-          currentZoom = targetZoom;
-        }
-
-        updateAntiShake();
-
-        const cw = camCanvas.width;
-        const ch = camCanvas.height;
-        const vw = rawVideo.videoWidth;
-        const vh = rawVideo.videoHeight;
-
-        // Tính tỉ lệ cover + zoom kiểu Vivo + chừa biên nhẹ khi bật chống rung
-        const baseScale = Math.max(cw / vw, ch / vh);
-        const shakeMargin = antiShakeOn ? 1.06 : 1.0;
-        const totalScale = baseScale * currentZoom * shakeMargin;
-
-        const drawW = vw * totalScale;
-        const drawH = vh * totalScale;
-        const offsetX = (cw - drawW) / 2 + shakeX * (antiShakeOn ? 1 : 0);
-        const offsetY = (ch - drawH) / 2 + shakeY * (antiShakeOn ? 1 : 0);
-
-        const brightnessFilter = `brightness(${nightBoost}%) contrast(${nightBoost > 110 ? 106 : 100}%)`;
-        ctx.filter = brightnessFilter;
-        ctx.drawImage(rawVideo, offsetX, offsetY, drawW, drawH);
-        ctx.filter = "none";
-      }
-
-      // Cập nhật FPS mỗi 1 giây
-      frameCount++;
-      if (now - fpsTimer >= 1000) {
-        fpsBadge.textContent = `${frameCount} FPS`;
-        frameCount = 0;
-        fpsTimer = now;
-      }
-    }
-
-    // Chạm màn hình để hiện vòng lấy nét
-    viewfinder.addEventListener("pointerdown", (e) => {
-      if (e.target.closest(".top-bar") || e.target.closest(".status-msg")) return;
-      const rect = viewfinder.getBoundingClientRect();
-      focusRing.style.left = `${e.clientX - rect.left}px`;
-      focusRing.style.top = `${e.clientY - rect.top}px`;
-      focusRing.classList.add("active");
-      clearTimeout(focusRing._t);
-      focusRing._t = setTimeout(() => focusRing.classList.remove("active"), 600);
-    });
-
-    // Chụm 2 ngón (pinch) để zoom mượt
-    let pinchStartDist = 0;
-    let pinchStartZoom = 1;
-    viewfinder.addEventListener("touchstart", (e) => {
-      if (e.touches.length === 2) {
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        pinchStartDist = Math.hypot(dx, dy);
-        pinchStartZoom = targetZoom;
-      }
-    }, { passive: true });
-
-    viewfinder.addEventListener("touchmove", (e) => {
-      if (e.touches.length === 2 && pinchStartDist > 0) {
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        const dist = Math.hypot(dx, dy);
-        const nextZ = pinchStartZoom * (dist / pinchStartDist);
-        setZoom(nextZ, true);
-      }
-    }, { passive: true });
-
-    zoomBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        setZoom(parseFloat(btn.dataset.zoom), true);
-      });
-    });
-
-    zoomRange.addEventListener("input", () => {
-      setZoom(parseFloat(zoomRange.value), false);
-      zoomVal.textContent = `${parseFloat(zoomRange.value).toFixed(1)}x`;
-      zoomBtns.forEach((b) => {
-        b.classList.toggle("active", Math.abs(parseFloat(zoomRange.value) - parseFloat(b.dataset.zoom)) < 0.15);
-      });
-    });
-
-    nightRange.addEventListener("input", () => {
-      nightBoost = parseInt(nightRange.value, 10);
-      nightVal.textContent = `${nightBoost}%`;
-    });
-
-    btnAntiShake.addEventListener("click", () => {
-      antiShakeOn = !antiShakeOn;
-      btnAntiShake.textContent = `Chống rung: ${antiShakeOn ? "BẬT" : "TẮT"}`;
-      btnAntiShake.classList.toggle("on", antiShakeOn);
-    });
-
-    btnEco.addEventListener("click", async () => {
-      ecoMode = !ecoMode;
-      btnEco.textContent = `Tiết kiệm: ${ecoMode ? "CAO" : "THƯỜNG"}`;
-      btnEco.classList.toggle("on", ecoMode);
-      await startCamera();
-    });
-
-    btnCamFacing.addEventListener("click", async () => {
-      facingMode = facingMode === "environment" ? "user" : "environment";
-      btnCamFacing.textContent = facingMode === "environment" ? "Cam sau" : "Cam trước";
-      await startCamera();
-    });
-
-    btnTorch.addEventListener("click", async () => {
-      if (!videoTrack) return;
-      const caps = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
-      if (!caps.torch) {
-        torchOn = !torchOn;
-        btnTorch.textContent = `Flash: ${torchOn ? "BẬT" : "TẮT"}`;
-        btnTorch.classList.toggle("on", torchOn);
-        return;
-      }
-      try {
-        torchOn = !torchOn;
-        await videoTrack.applyConstraints({ advanced: [{ torch: torchOn }] });
-        btnTorch.textContent = `Flash: ${torchOn ? "BẬT" : "TẮT"}`;
-        btnTorch.classList.toggle("on", torchOn);
-      } catch (_) {
-        torchOn = false;
-      }
-    });
-
-    btnShutter.addEventListener("click", () => {
-      if (camCanvas.width === 0 || camCanvas.height === 0) return;
-      const dataUrl = camCanvas.toDataURL("image/jpeg", 0.9);
-      lastPhoto.src = dataUrl;
-      lastPhoto.onclick = () => {
-        const a = document.createElement("a");
-        a.href = dataUrl;
-        a.download = `vivo-night-cam-${Date.now()}.jpg`;
-        a.click();
-      };
-    });
-
-    btnRetry.addEventListener("click", startCamera);
-    window.addEventListener("resize", resizeCanvas);
-
-    startCamera();
-  </script>
+$('bShot').onclick=function(){
+  if(!stream)return;
+  buildLut();
+  var w=video.videoWidth,h=video.videoHeight,c=document.createElement('canvas');
+  c.width=w;c.height=h;var x=c.getContext('2d',{willReadFrequently:true});
+  x.drawImage(video,0,0,w,h);
+  var im=x.getImageData(0,0,w,h);apply(im.data);x.putImageData(im,0,0);
+  show(c);
+};
+function apply(d){
+  for(var i=0;i<d.length;i+=4){
+    var r=d[i],g=d[i+1],b=d[i+2],L=(0.299*r+0.587*g+0.114*b)|0;
+    if(L===0){d[i]=d[i+1]=d[i+2]=lut[0];continue}
+    var sc=lut[L]/L;if(sc>4)sc=4;
+    d[i]=r*sc;d[i+1]=g*sc;d[i+2]=b*sc;
+  }
+}
+function show(c){
+  $('out').src=c.toDataURL('image/jpeg',0.92);$('res').hidden=false;
+  $('res').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+$('file').onchange=function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  var img=new Image();
+  img.onload=function(){
+    stop();$('empty').hidden=true;still=img;buildLut();renderStill();
+    say('Kéo các thanh trượt để chỉnh, ảnh kết quả nằm ở cuối trang (nhấn giữ để lưu).');
+    URL.revokeObjectURL(img.src);
+  };
+  img.onerror=function(){say('Không đọc được ảnh này.')};
+  img.src=URL.createObjectURL(f);
+};
+function renderStill(){
+  drawSrc(still,still.naturalWidth,still.naturalHeight,1600);
+  if(!$('cmp').checked){$('res').hidden=false;$('out').src=cv.toDataURL('image/jpeg',0.92)}
+}
+$('file').parentNode.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
+})();
+</script>
 </body>
 </html>

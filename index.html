@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ultra Night Camera</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#07090d',
+            panel: '#10151d',
+            panelLight: '#171e29',
+            accent: '#38bdf8',
+            amberNight: '#f59e0b',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Thiết lập nền tối và chống cuộn ngang trên thiết bị di động */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #07090d;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* Tùy biến thanh trượt mượt mà trên cảm ứng */
+    input[type="range"].camera-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      outline: none;
+    }
+
+    input[type="range"].camera-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #07090d;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"].camera-slider::-webkit-slider-thumb:active {
+      transform: scale(1.15);
+    }
+
+    input[type="range"].camera-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #07090d;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+      cursor: pointer;
+    }
+
+    /* Hiệu ứng nháy màn trập khi chụp */
+    @keyframes shutterFlash {
+      0% { opacity: 0.9; }
+      100% { opacity: 0; }
+    }
+
+    .shutter-flash-anim {
+      animation: shutterFlash 220ms ease-out forwards;
+    }
+
+    /* Canvas luôn vừa khít vùng khung ngắm */
+    #previewCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+
+    /* Tùy chỉnh thanh cuộn mảnh cho bảng điều khiển */
+    .thin-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-slate-100 min-h-screen flex flex-col">
+  <!-- Thẻ video ẩn làm nguồn khung hình thô từ camera -->
+  <video id="cameraVideo" playsinline autoplay muted class="hidden"></video>
+
+  <!-- Thanh điều hướng phía trên -->
+  <header class="w-full px-3 sm:px-5 py-2.5 bg-panel/90 backdrop-blur-md border-b border-slate-800/80 flex items-center justify-between gap-2 z-20 shrink-0">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shrink-0">
+        <!-- Biểu tượng ống kính máy ảnh SVG -->
+        <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+      </div>
+      <div class="truncate">
+        <div class="flex items-center gap-1.5">
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white truncate">Ultra Night Camera</h1>
+          <span id="ultraBadge" class="hidden text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-400/30">ULTRA</span>
+        </div>
+        <p id="cameraMeta" class="text-[11px] text-slate-400 truncate">Đang khởi tạo giao diện...</p>
+      </div>
+    </div>
+
+    <!-- Nhóm nút thao tác nhanh phía trên -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <!-- Nút bật/tắt đèn pin (torch) -->
+      <button
+        id="torchBtn"
+        type="button"
+        title="Bật/Tắt đèn Flash/Torch"
+        disabled
+        class="p-2.5 rounded-xl bg-panelLight border border-slate-700/70 text-slate-400 disabled:opacity-40 disabled:cursor-not-allowed hover:border-amber-400/50 hover:text-amber-300 transition active:scale-95"
+      >
+        <svg id="torchIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+      </button>
+
+      <!-- Nút chuyển camera trước / sau -->
+      <button
+        id="switchCamBtn"
+        type="button"
+        title="Đổi camera trước/sau"
+        class="p-2.5 rounded-xl bg-panelLight border border-slate-700/70 text-slate-200 hover:border-sky-400/50 hover:text-sky-300 transition active:scale-95"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+          <path d="M16 16h5v5"></path>
+        </svg>
+      </button>
+
+      <!-- Nút mở/đóng bảng chỉnh thông số -->
+      <button
+        id="toggleControlsBtn"
+        type="button"
+        class="px-3 py-2 rounded-xl bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-medium hover:bg-sky-500/25 transition active:scale-95 flex items-center gap-1.5"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="4" y1="21" x2="4" y2="14"></line>
+          <line x1="4" y1="10" x2="4" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12" y2="3"></line>
+          <line x1="20" y1="21" x2="20" y2="16"></line>
+          <line x1="20" y1="12" x2="20" y2="3"></line>
+          <line x1="1" y1="14" x2="7" y2="14"></line>
+          <line x1="9" y1="8" x2="15" y2="8"></line>
+          <line x1="17" y1="16" x2="23" y2="16"></line>
+        </svg>
+        <span>Chỉnh tay</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Thông báo lưu ý HTTPS / localhost & trạng thái -->
+  <div id="envNotice" class="w-full px-3 sm:px-5 pt-2 shrink-0">
+    <div class="rounded-xl bg-amber-500/10 border border-amber-400/25 px-3 py-2 text-[11px] sm:text-xs text-amber-200/90 flex items-start sm:items-center justify-between gap-2">
+      <div class="flex items-start sm:items-center gap-2">
+        <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5 sm:mt-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>
+          Trình duyệt điện thoại yêu cầu <strong>HTTPS</strong> hoặc <strong>localhost</strong> để bật camera. Chụp tối bằng thuật toán phần mềm giúp nâng sáng &amp; giảm nhiễu nhưng vẫn phụ thuộc cảm biến thực tế.
+        </span>
+      </div>
+      <button id="dismissNoticeBtn" type="button" class="text-amber-300/80 hover:text-amber-200 text-xs font-medium px-1.5 py-0.5 rounded">
+        Ẩn
+      </button>
+    </div>
+  </div>
+
+  <!-- Vùng khung ngắm chính (Live Viewfinder) -->
+  <main class="flex-1 w-full flex flex-col justify-between px-3 sm:px-5 py-2.5 gap-2.5 max-w-4xl mx-auto">
+    <div id="viewfinderContainer" class="relative w-full flex-1 min-h-[260px] sm:min-h-[360px] rounded-2xl bg-black border border-slate-800/90 overflow-hidden shadow-2xl flex items-center justify-center">
+      <!-- Canvas xử lý hình ảnh thời gian thực -->
+      <canvas id="previewCanvas"></canvas>
+
+      <!-- Hiệu ứng chớp màn trập -->
+      <div id="shutterOverlay" class="pointer-events-none absolute inset-0 bg-white opacity-0 z-10"></div>
+
+      <!-- Chỉ báo đang chụp ghép đa khung (Multi-frame burst) -->
+      <div id="burstIndicator" class="hidden absolute top-3 left-3 z-20 px-3 py-1.5 rounded-full bg-slate-950/85 border border-amber-400/40 text-amber-300 text-xs font-medium flex items-center gap-2 backdrop-blur-sm">
+        <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+        <span id="burstText">Đang ghép khung hình...</span>
+      </div>
+
+      <!-- Nhãn chế độ đang chạy ở góc trên phải -->
+      <div class="absolute top-3 right-3 z-10 flex items-center gap-1.5 pointer-events-none">
+        <span id="activeModePill" class="px-2.5 py-1 rounded-full bg-slate-950/75 border border-slate-700/70 text-[11px] font-medium text-sky-300 backdrop-blur-sm">
+          Normal
+        </span>
+      </div>
+
+      <!-- Trạng thái chờ / lỗi khi chưa bật được camera -->
+      <div id="cameraFallback" class="absolute inset-0 z-10 bg-panel/95 flex flex-col items-center justify-center p-5 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-slate-800/90 border border-slate-700 flex items-center justify-center mb-3">
+          <svg class="w-6 h-6 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+        </div>
+        <p id="fallbackTitle" class="text-sm font-semibold text-white mb-1">Chưa kết nối camera</p>
+        <p id="fallbackMessage" class="text-xs text-slate-400 max-w-md mb-4">
+          Nhấn nút bên dưới để cấp quyền truy cập camera và bắt đầu xem trước trực tiếp.
+        </p>
+        <button
+          id="retryCamBtn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm transition active:scale-95"
+        >
+          Bật Camera
+        </button>
+      </div>
+    </div>
+
+    <!-- Bảng điều khiển tinh chỉnh (Có thể thu gọn/mở rộng) -->
+    <section id="controlsDrawer" class="rounded-2xl bg-panel border border-slate-800/90 p-3 sm:p-4 space-y-3 shrink-0">
+      <!-- Hàng Preset nhanh -->
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-medium text-slate-400">Chế độ nhanh</span>
+        <button
+          id="resetParamsBtn"
+          type="button"
+          class="text-[11px] text-sky-400 hover:text-sky-300 font-medium px-2 py-1 rounded-lg hover:bg-sky-500/10 transition"
+        >
+          Đặt lại mặc định
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <button
+          type="button"
+          data-preset="normal"
+          class="preset-btn py-2.5 px-2 rounded-xl border text-xs font-semibold transition active:scale-95 bg-sky-500/20 border-sky-400 text-sky-200"
+        >
+          Normal
+        </button>
+        <button
+          type="button"
+          data-preset="anti-dark"
+          class="preset-btn py-2.5 px-2 rounded-xl border text-xs font-semibold transition active:scale-95 bg-panelLight border-slate-700/80 text-slate-300 hover:border-slate-500"
+        >
+          Anti-Dark
+        </button>
+        <button
+          type="button"
+          data-preset="night-ultra"
+          class="preset-btn py-2.5 px-2 rounded-xl border text-xs font-semibold transition active:scale-95 bg-panelLight border-slate-700/80 text-slate-300 hover:border-slate-500"
+        >
+          Night Ultra
+        </button>
+      </div>
+
+      <!-- Tùy chọn nâng cao của Ultra Mode (ghép khung giảm nhiễu khi chụp) -->
+      <div class="flex items-center justify-between gap-3 pt-1 border-t border-slate-800/80">
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-slate-200">Ultra Capture &amp; Multi-Frame</p>
+          <p class="text-[11px] text-slate-400 truncate">Yêu cầu độ phân giải cao, tăng nét &amp; ghép khung giảm nhiễu</p>
+        </div>
+        <label class="inline-flex items-center cursor-pointer shrink-0">
+          <input id="ultraToggle" type="checkbox" class="sr-only peer" />
+          <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500 relative"></div>
+        </label>
+      </div>
+
+      <!-- Các thanh trượt thủ công chi tiết -->
+      <div id="manualSlidersBox" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-1">
+        <!-- Độ sáng -->
+        <div class="bg-panelLight/70 rounded-xl p-2.5 border border-slate-800/80">
+          <div class="flex justify-between text-[11px] mb-1.5">
+            <span class="text-slate-300 font-medium">Độ sáng</span>
+            <span id="valBrightness" class="text-sky-300 font-semibold">0</span>
+          </div>
+          <input id="sliderBrightness" type="range" min="-60" max="100" value="0" class="camera-slider" />
+        </div>
+
+        <!-- Tương phản -->
+        <div class="bg-panelLight/70 rounded-xl p-2.5 border border-slate-800/80">
+          <div class="flex justify-between text-[11px] mb-1.5">
+            <span class="text-slate-300 font-medium">Tương phản</span>
+            <span id="valContrast" class="text-sky-300 font-semibold">100%</span>
+          </div>
+          <input id="sliderContrast" type="range" min="60" max="160" value="100" class="camera-slider" />
+        </div>
+
+        <!-- Nâng vùng tối (Shadow Lift) -->
+        <div class="bg-panelLight/70 rounded-xl p-2.5 border border-slate-800/80">
+          <div class="flex justify-between text-[11px] mb-1.5">
+            <span class="text-slate-300 font-medium">Nâng tối</span>
+            <span id="valShadow" class="text-sky-300 font-semibold">0%</span>
+          </div>
+          <input id="sliderShadow" type="range" min="0" max="100" value="0" class="camera-slider" />
+        </div>
+
+        <!-- Khử nhiễu (Denoise) -->
+        <div class="bg-panelLight/70 rounded-xl p-2.5 border border-slate-800/80">
+          <div class="flex justify-between text-[11px] mb-1.5">
+            <span class="text-slate-300 font-medium">Khử nhiễu</span>
+            <span id="valDenoise" class="text-sky-300 font-semibold">0%</span>
+          </div>
+          <input id="sliderDenoise" type="range" min="0" max="100" value="0" class="camera-slider" />
+        </div>
+
+        <!-- Tăng nét (Sharpness) -->
+        <div class="bg-panelLight/70 rounded-xl p-2.5 border border-slate-800/80 sm:col-span-2 lg:col-span-1">
+          <div class="flex justify-between text-[11px] mb-1.5">
+            <span class="text-slate-300 font-medium">Tăng nét</span>
+            <span id="valSharpness" class="text-sky-300 font-semibold">0%</span>
+          </div>
+          <input id="sliderSharpness" type="range" min="0" max="100" value="0" class="camera-slider" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Cụm nút chụp & ảnh thu nhỏ gần nhất ở đáy màn hình -->
+    <footer class="w-full py-2 flex items-center justify-between px-4 sm:px-10 shrink-0">
+      <!-- Ảnh thu nhỏ chụp gần nhất -->
+      <button
+        id="lastPhotoBtn"
+        type="button"
+        title="Xem ảnh vừa chụp"
+        disabled
+        class="w-14 h-14 rounded-2xl bg-panel border border-slate-700/80 overflow-hidden flex items-center justify-center disabled:opacity-40 hover:border-sky-400/60 transition active:scale-95 shrink-0"
+      >
+        <img id="lastPhotoThumb" alt="Ảnh vừa chụp" class="hidden w-full h-full object-cover" />
+        <svg id="lastPhotoPlaceholder" class="w-5 h-5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+      </button>
+
+      <!-- Nút chụp chính (Shutter) -->
+      <button
+        id="shutterBtn"
+        type="button"
+        aria-label="Chụp ảnh"
+        class="relative w-20 h-20 rounded-full p-1.5 bg-white/15 border-2 border-white/80 shadow-lg hover:scale-105 active:scale-90 transition flex items-center justify-center"
+      >
+        <span class="w-full h-full rounded-full bg-white block shadow-inner"></span>
+      </button>
+
+      <!-- Hiển thị số khung ghép khi bật Ultra -->
+      <div class="w-14 h-14 rounded-2xl bg-panel/70 border border-slate-800 flex flex-col items-center justify-center text-center px-1 shrink-0">
+        <span class="text-[10px] text-slate-400 uppercase tracking-wider">Frames</span>
+        <span id="frameCountLabel" class="text-sm font-bold text-sky-400">1x</span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Hộp thông báo trạng thái/lỗi gọn nhẹ (không dùng alert) -->
+  <div id="toastBox" class="hidden fixed bottom-28 left-1/2 -translate-x-1/2 z-40 max-w-sm w-[90%] px-4 py-2.5 rounded-xl bg-slate-900/95 border border-slate-700 text-xs text-slate-100 shadow-2xl text-center"></div>
+
+  <!-- Modal / Drawer xem trước ảnh đã chụp, phóng to & tải PNG/JPEG -->
+  <div id="previewModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex flex-col">
+    <!-- Thanh đầu Modal -->
+    <div class="px-4 py-3 bg-panel/90 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+      <div>
+        <h2 class="text-sm font-semibold text-white">Xem lại ảnh chụp</h2>
+        <p id="capturedInfo" class="text-[11px] text-slate-400">Chạm hoặc kéo thanh thu phóng để soi chi tiết</p>
+      </div>
+      <button
+        id="closeModalBtn"
+        type="button"
+        class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition"
+      >
+        Đóng
+      </button>
+    </div>
+
+    <!-- Khu vực ảnh có thể phóng to/thu nhỏ -->
+    <div id="zoomViewport" class="flex-1 overflow-auto flex items-center justify-center p-4 touch-pan-x touch-pan-y">
+      <img
+        id="capturedImage"
+        alt="Ảnh đã chụp"
+        class="max-w-full max-h-full rounded-xl shadow-2xl transition-transform duration-150 origin-center select-none"
+      />
+    </div>
+
+    <!-- Thanh điều khiển thu phóng & lưu file PNG / JPEG -->
+    <div class="px-4 py-3 bg-panel border-t border-slate-800 space-y-3 shrink-0">
+      <div class="flex items-center gap-3 max-w-md mx-auto">
+        <button id="zoomOutBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold text-slate-200">-</button>
+        <input id="zoomSlider" type="range" min="1" max="4" step="0.25" value="1" class="camera-slider" />
+        <button id="zoomInBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold text-slate-200">+</button>
+        <span id="zoomLabel" class="text-xs font-semibold text-sky-400 w-11 text-right">1.0x</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 max-w-md mx-auto">
+        <button
+          id="downloadPngBtn"
+          type="button"
+          class="py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm transition active:scale-95 flex items-center justify-center gap-1.5"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Tải PNG</span>
+        </button>
+
+        <button
+          id="downloadJpegBtn"
+          type="button"
+          class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm transition active:scale-95 flex items-center justify-center gap-1.5"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Tải JPEG</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. TRẠNG THÁI ỨNG DỤNG & CẤU HÌNH PRESET
+    // =========================================================================
+    const PRESETS = {
+      normal: {
+        label: 'Normal',
+        ultra: false,
+        brightness: 0,
+        contrast: 100,
+        shadow: 0,
+        denoise: 0,
+        sharpness: 0,
+      },
+      'anti-dark': {
+        label: 'Anti-Dark',
+        ultra: false,
+        brightness: 38,
+        contrast: 112,
+        shadow: 65,
+        denoise: 35,
+        sharpness: 15,
+      },
+      'night-ultra': {
+        label: 'Night Ultra',
+        ultra: true,
+        brightness: 52,
+        contrast: 118,
+        shadow: 80,
+        denoise: 50,
+        sharpness: 45,
+      },
+    };
+
+    const state = {
+      facingMode: 'environment', // 'environment' (sau) hoặc 'user' (trước)
+      stream: null,
+      torchOn: false,
+      torchSupported: false,
+      preset: 'normal',
+      ultra: false,
+      brightness: 0,      // -60 đến +100
+      contrast: 100,      // 60 đến 160 (%)
+      shadow: 0,          // 0 đến 100 (%)
+      denoise: 0,         // 0 đến 100 (%)
+      sharpness: 0,       // 0 đến 100 (%)
+      isCapturing: false,
+      lastDataUrl: null,
+      lastResolution: '',
+      rafId: null,
+      controlsOpen: true,
+    };
+
+    // Tham chiếu các phần tử DOM
+    const dom = {
+      video: document.getElementById('cameraVideo'),
+      canvas: document.getElementById('previewCanvas'),
+      viewfinderContainer: document.getElementById('viewfinderContainer'),
+      shutterOverlay: document.getElementById('shutterOverlay'),
+      burstIndicator: document.getElementById('burstIndicator'),
+      burstText: document.getElementById('burstText'),
+      activeModePill: document.getElementById('activeModePill'),
+      ultraBadge: document.getElementById('ultraBadge'),
+      cameraMeta: document.getElementById('cameraMeta'),
+      cameraFallback: document.getElementById('cameraFallback'),
+      fallbackTitle: document.getElementById('fallbackTitle'),
+      fallbackMessage: document.getElementById('fallbackMessage'),
+      retryCamBtn: document.getElementById('retryCamBtn'),
+      torchBtn: document.getElementById('torchBtn'),
+      torchIcon: document.getElementById('torchIcon'),
+      switchCamBtn: document.getElementById('switchCamBtn'),
+      toggleControlsBtn: document.getElementById('toggleControlsBtn'),
+      controlsDrawer: document.getElementById('controlsDrawer'),
+      resetParamsBtn: document.getElementById('resetParamsBtn'),
+      presetBtns: document.querySelectorAll('.preset-btn'),
+      ultraToggle: document.getElementById('ultraToggle'),
+      sliderBrightness: document.getElementById('sliderBrightness'),
+      sliderContrast: document.getElementById('sliderContrast'),
+      sliderShadow: document.getElementById('sliderShadow'),
+      sliderDenoise: document.getElementById('sliderDenoise'),
+      sliderSharpness: document.getElementById('sliderSharpness'),
+      valBrightness: document.getElementById('valBrightness'),
+      valContrast: document.getElementById('valContrast'),
+      valShadow: document.getElementById('valShadow'),
+      valDenoise: document.getElementById('valDenoise'),
+      valSharpness: document.getElementById('valSharpness'),
+      frameCountLabel: document.getElementById('frameCountLabel'),
+      shutterBtn: document.getElementById('shutterBtn'),
+      lastPhotoBtn: document.getElementById('lastPhotoBtn'),
+      lastPhotoThumb: document.getElementById('lastPhotoThumb'),
+      lastPhotoPlaceholder: document.getElementById('lastPhotoPlaceholder'),
+      toastBox: document.getElementById('toastBox'),
+      previewModal: document.getElementById('previewModal'),
+      closeModalBtn: document.getElementById('closeModalBtn'),
+      capturedImage: document.getElementById('capturedImage'),
+      capturedInfo: document.getElementById('capturedInfo'),
+      zoomSlider: document.getElementById('zoomSlider'),
+      zoomLabel: document.getElementById('zoomLabel'),
+      zoomInBtn: document.getElementById('zoomInBtn'),
+      zoomOutBtn: document.getElementById('zoomOutBtn'),
+      downloadPngBtn: document.getElementById('downloadPngBtn'),
+      downloadJpegBtn: document.getElementById('downloadJpegBtn'),
+      envNotice: document.getElementById('envNotice'),
+      dismissNoticeBtn: document.getElementById('dismissNoticeBtn'),
+    };
+
+    const previewCtx = dom.canvas.getContext('2d', { willReadFrequently: true });
+
+    // Canvas tạm dùng để đọc khung hình gốc từ video
+    const workCanvas = document.createElement('canvas');
+    const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+
+    // Canvas tạm dùng cho làm mượt khử nhiễu (box/blur pass)
+    const blurCanvas = document.createElement('canvas');
+    const blurCtx = blurCanvas.getContext('2d', { willReadFrequently: true });
+
+    let toastTimer = null;
+
+    // =========================================================================
+    // 2. TIỆN ÍCH HIỂN THỊ THÔNG BÁO & CẬP NHẬT GIAO DIỆN
+    // =========================================================================
+    function showToast(msg, duration = 2600) {
+      dom.toastBox.textContent = msg;
+      dom.toastBox.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        dom.toastBox.classList.add('hidden');
+      }, duration);
+    }
+
+    function syncUI() {
+      dom.sliderBrightness.value = state.brightness;
+      dom.sliderContrast.value = state.contrast;
+      dom.sliderShadow.value = state.shadow;
+      dom.sliderDenoise.value = state.denoise;
+      dom.sliderSharpness.value = state.sharpness;
+      dom.ultraToggle.checked = state.ultra;
+
+      dom.valBrightness.textContent = `${state.brightness > 0 ? '+' : ''}${state.brightness}`;
+      dom.valContrast.textContent = `${state.contrast}%`;
+      dom.valShadow.textContent = `${state.shadow}%`;
+      dom.valDenoise.textContent = `${state.denoise}%`;
+      dom.valSharpness.textContent = `${state.sharpness}%`;
+
+      dom.frameCountLabel.textContent = state.ultra ? '5x' : '1x';
+      dom.ultraBadge.classList.toggle('hidden', !state.ultra);
+
+      const presetName = PRESETS[state.preset] ? PRESETS[state.preset].label : 'Custom';
+      dom.activeModePill.textContent = state.ultra && state.preset !== 'night-ultra'
+        ? `${presetName} + Ultra`
+        : presetName;
+
+      dom.presetBtns.forEach((btn) => {
+        const isSelected = btn.dataset.preset === state.preset;
+        btn.className = isSelected
+          ? 'preset-btn py-2.5 px-2 rounded-xl border text-xs font-semibold transition active:scale-95 bg-sky-500/20 border-sky-400 text-sky-200'
+          : 'preset-btn py-2.5 px-2 rounded-xl border text-xs font-semibold transition active:scale-95 bg-panelLight border-slate-700/80 text-slate-300 hover:border-slate-500';
+      });
+
+      // Cập nhật trạng thái đèn pin
+      dom.torchBtn.disabled = !state.torchSupported || !state.stream;
+      if (state.torchOn) {
+        dom.torchBtn.classList.add('bg-amber-500/25', 'border-amber-400', 'text-amber-300');
+        dom.torchBtn.classList.remove('bg-panelLight', 'border-slate-700/70', 'text-slate-200');
+      } else {
+        dom.torchBtn.classList.remove('bg-amber-500/25', 'border-amber-400', 'text-amber-300');
+        dom.torchBtn.classList.add('bg-panelLight', 'border-slate-700/70', 'text-slate-200');
+      }
+    }
+
+    function applyPreset(presetKey) {
+      const cfg = PRESETS[presetKey];
+      if (!cfg) return;
+      state.preset = presetKey;
+      state.ultra = cfg.ultra;
+      state.brightness = cfg.brightness;
+      state.contrast = cfg.contrast;
+      state.shadow = cfg.shadow;
+      state.denoise = cfg.denoise;
+      state.sharpness = cfg.sharpness;
+      syncUI();
+
+      // Nếu chuyển sang chế độ Ultra thì yêu cầu lại độ phân giải cao cho luồng camera
+      if (state.stream) {
+        startCamera(state.facingMode);
+      }
+    }
+
+    function markCustomPreset() {
+      state.preset = 'custom';
+      syncUI();
+    }
+
+    // =========================================================================
+    // 3. QUẢN LÝ STREAM CAMERA & ĐÈN PIN (TORCH)
+    // =========================================================================
+    function stopCurrentStream() {
+      if (state.rafId) {
+        cancelAnimationFrame(state.rafId);
+        state.rafId = null;
+      }
+      if (state.stream) {
+        state.stream.getTracks().forEach((track) => track.stop());
+        state.stream = null;
+      }
+      state.torchOn = false;
+      state.torchSupported = false;
+      syncUI();
+    }
+
+    function buildVideoConstraints(facingMode, highRes) {
+      // Ở chế độ Ultra, ưu tiên độ phân giải cao hơn (ví dụ 1920x1080 hoặc 3840x2160)
+      const resolutionIdeal = highRes
+        ? { width: { ideal: 2560, min: 1280 }, height: { ideal: 1440, min: 720 } }
+        : { width: { ideal: 1280 }, height: { ideal: 720 } };
+
+      return {
+        audio: false,
+        video: {
+          facingMode: { ideal: facingMode },
+          ...resolutionIdeal,
+        },
+      };
+    }
+
+    async function startCamera(facingMode = state.facingMode) {
+      stopCurrentStream();
+      state.facingMode = facingMode;
+
+      // Kiểm tra hỗ trợ API của trình duyệt
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        dom.cameraFallback.classList.remove('hidden');
+        dom.fallbackTitle.textContent = 'Trình duyệt không hỗ trợ Camera API';
+        dom.fallbackMessage.textContent =
+          'Vui lòng mở trang qua HTTPS hoặc localhost bằng trình duyệt hiện đại (Chrome, Safari, Edge...).';
+        dom.cameraMeta.textContent = 'Không khả dụng trên ngữ cảnh hiện tại';
+        return;
+      }
+
+      try {
+        dom.cameraMeta.textContent = 'Đang kết nối camera...';
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(
+            buildVideoConstraints(facingMode, state.ultra)
+          );
+        } catch (constraintErr) {
+          // Dự phòng ràng buộc nhẹ hơn nếu thiết bị không đáp ứng độ phân giải yêu cầu
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { facingMode },
+          });
+        }
+
+        state.stream = stream;
+        dom.video.srcObject = stream;
+        await dom.video.play();
+
+        const videoTrack = stream.getVideoTracks()[0];
+        const settings = videoTrack ? videoTrack.getSettings() : {};
+        const w = settings.width || dom.video.videoWidth || 0;
+        const h = settings.height || dom.video.videoHeight || 0;
+
+        // Kiểm tra khả năng điều khiển đèn flash/torch
+        if (videoTrack && typeof videoTrack.getCapabilities === 'function') {
+          const caps = videoTrack.getCapabilities();
+          state.torchSupported = Boolean(caps && caps.torch);
+        } else {
+          state.torchSupported = false;
+        }
+
+        const camLabel = facingMode === 'environment' ? 'Camera sau' : 'Camera trước';
+        dom.cameraMeta.textContent = `${camLabel} • ${w}x${h}`;
+        dom.cameraFallback.classList.add('hidden');
+        syncUI();
+
+        // Bắt đầu vòng lặp xử lý khung hình thời gian thực
+        renderLoop();
+      } catch (err) {
+        console.error('Lỗi mở camera:', err);
+        dom.cameraFallback.classList.remove('hidden');
+        dom.fallbackTitle.textContent = 'Không thể truy cập camera';
+
+        if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+          dom.fallbackMessage.textContent =
+            'Trang đang mở qua kết nối không bảo mật. Hãy mở qua HTTPS hoặc localhost để cấp quyền camera.';
+        } else if (err && err.name === 'NotAllowedError') {
+          dom.fallbackMessage.textContent =
+            'Quyền truy cập camera đã bị từ chối. Hãy cấp quyền Camera trong cài đặt trình duyệt rồi thử lại.';
+        } else if (err && err.name === 'NotFoundError') {
+          dom.fallbackMessage.textContent = 'Không tìm thấy camera nào trên thiết bị này.';
+        } else {
+          dom.fallbackMessage.textContent =
+            err && err.message ? err.message : 'Đã xảy ra lỗi khi khởi động camera.';
+        }
+        dom.cameraMeta.textContent = 'Lỗi kết nối camera';
+      }
+    }
+
+    async function toggleTorch() {
+      if (!state.stream || !state.torchSupported) {
+        showToast('Thiết bị hoặc ống kính này không hỗ trợ điều khiển đèn Torch');
+        return;
+      }
+
+      const track = state.stream.getVideoTracks()[0];
+      if (!track || typeof track.applyConstraints !== 'function') return;
+
+      const nextState = !state.torchOn;
+      try {
+        await track.applyConstraints({
+          advanced: [{ torch: nextState }],
+        });
+        state.torchOn = nextState;
+        syncUI();
+        showToast(nextState ? 'Đã bật đèn hỗ trợ sáng' : 'Đã tắt đèn hỗ trợ sáng');
+      } catch (err) {
+        console.warn('Không thể chuyển trạng thái torch:', err);
+        showToast('Không thể chuyển trạng thái đèn trên thiết bị này');
+      }
+    }
+
+    // =========================================================================
+    // 4. THUẬT TOÁN XỬ LÝ ẢNH THỜI GIAN THỰC (ANTI-DARK, DENOISE, SHARPNESS)
+    // =========================================================================
+    function clampByte(val) {
+      return val < 0 ? 0 : val > 255 ? 255 : val;
+    }
+
+    /**
+     * Xử lý một ImageData theo thông số hiện tại:
+     * - Shadow Lift (nâng vùng tối mượt theo đường cong phi tuyến)
+     * - Brightness & Contrast
+     * - Adaptive mild smoothing/denoise (trộn với ảnh làm mờ nhẹ, ưu tiên vùng tối có nhiễu)
+     * - Detail/Sharpness (unsharp mask nhẹ trên kênh độ sáng)
+     */
+    function processFrameImageData(srcImageData, tempBlurData, width, height) {
+      const data = srcImageData.data;
+      const blurData = tempBlurData ? tempBlurData.data : null;
+
+      const shadowAmount = state.shadow / 100;       // 0..1
+      const brightnessOffset = state.brightness * 1.35;
+      const contrastFactor = state.contrast / 100;
+      const denoiseAmount = state.denoise / 100;     // 0..1
+      const sharpAmount = state.sharpness / 100;     // 0..1
+
+      for (let i = 0; i < data.length; i += 4) {
+        let r = data[i];
+        let g = data[i + 1];
+        let b = data[i + 2];
+
+        // 1. Nâng vùng tối (Shadow Lift): điểm ảnh càng tối càng được nâng nhiều hơn
+        if (shadowAmount > 0) {
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          const darkWeight = Math.pow(1 - luma / 255, 1.8);
+          const liftBoost = shadowAmount * 95 * darkWeight;
+          r += liftBoost;
+          g += liftBoost;
+          b += liftBoost;
+        }
+
+        // 2. Độ sáng & Tương phản quanh mốc giữa 128
+        r = (r - 128) * contrastFactor + 128 + brightnessOffset;
+        g = (g - 128) * contrastFactor + 128 + brightnessOffset;
+        b = (b - 128) * contrastFactor + 128 + brightnessOffset;
+
+        // 3. Làm mượt khử nhiễu thích ứng (ưu tiên khi có denoise)
+        if (denoiseAmount > 0 && blurData) {
+          const br = blurData[i];
+          const bg = blurData[i + 1];
+          const bb = blurData[i + 2];
+
+          // Tính độ chênh lệch màu để giữ biên rõ hơn ở vùng tương phản mạnh
+          const diff = Math.abs(r - br) + Math.abs(g - bg) + Math.abs(b - bb);
+          const edgeProtect = diff > 95 ? 0.35 : 1.0;
+          const blend = denoiseAmount * 0.75 * edgeProtect;
+
+          r = r * (1 - blend) + br * blend;
+          g = g * (1 - blend) + bg * blend;
+          b = b * (1 - blend) + bb * blend;
+        }
+
+        // 4. Tăng nét nhẹ (Unsharp mask so với khung mờ)
+        if (sharpAmount > 0 && blurData) {
+          const br = blurData[i];
+          const bg = blurData[i + 1];
+          const bb = blurData[i + 2];
+          const gain = sharpAmount * 1.15;
+
+          r = r + (r - br) * gain;
+          g = g + (g - bg) * gain;
+          b = b + (b - bb) * gain;
+        }
+
+        data[i] = clampByte(r);
+        data[i + 1] = clampByte(g);
+        data[i + 2] = clampByte(b);
+      }
+
+      return srcImageData;
+    }
+
+    /**
+     * Vẽ khung hình đã xử lý lên canvas đích với kích thước cho trước
+     */
+    function drawProcessedToCanvas(sourceVideo, targetCanvas, targetCtx, targetW, targetH) {
+      if (targetW <= 0 || targetH <= 0) return;
+
+      workCanvas.width = targetW;
+      workCanvas.height = targetH;
+
+      // Lật gương khi dùng camera trước để người dùng dễ căn chỉnh
+      workCtx.save();
+      if (state.facingMode === 'user') {
+        workCtx.translate(targetW, 0);
+        workCtx.scale(-1, 1);
+      }
+      workCtx.drawImage(sourceVideo, 0, 0, targetW, targetH);
+      workCtx.restore();
+
+      const rawImg = workCtx.getImageData(0, 0, targetW, targetH);
+      let blurImg = null;
+
+      if (state.denoise > 0 || state.sharpness > 0) {
+        blurCanvas.width = targetW;
+        blurCanvas.height = targetH;
+        blurCtx.save();
+        const blurPx = Math.max(1, Math.round((state.denoise / 100) * 3 + (state.sharpness > 0 ? 1 : 0)));
+        blurCtx.filter = `blur(${blurPx}px)`;
+        blurCtx.drawImage(workCanvas, 0, 0);
+        blurCtx.restore();
+        blurImg = blurCtx.getImageData(0, 0, targetW, targetH);
+      }
+
+      const processed = processFrameImageData(rawImg, blurImg, targetW, targetH);
+      targetCanvas.width = targetW;
+      targetCanvas.height = targetH;
+      targetCtx.putImageData(processed, 0, 0);
+    }
+
+    function renderLoop() {
+      if (!state.stream) return;
+
+      if (dom.video.readyState >= 2 && !state.isCapturing) {
+        const rect = dom.viewfinderContainer.getBoundingClientRect();
+        const vw = dom.video.videoWidth || 1280;
+        const vh = dom.video.videoHeight || 720;
+        const aspect = vw / vh;
+
+        // Giới hạn độ phân giải xem trước để đảm bảo mượt trên điện thoại
+        const maxPreviewW = Math.min(1280, Math.max(480, Math.round(rect.width * (window.devicePixelRatio || 1))));
+        const drawW = maxPreviewW;
+        const drawH = Math.max(240, Math.round(drawW / aspect));
+
+        drawProcessedToCanvas(dom.video, dom.canvas, previewCtx, drawW, drawH);
+      }
+
+      state.rafId = requestAnimationFrame(renderLoop);
+    }
+
+    // =========================================================================
+    // 5. CHỤP ẢNH ĐƠN & CHỤP GHÉP ĐA KHUNG (MULTI-FRAME AVERAGING)
+    // =========================================================================
+    function triggerShutterFlash() {
+      dom.shutterOverlay.classList.remove('shutter-flash-anim');
+      void dom.shutterOverlay.offsetWidth;
+      dom.shutterOverlay.classList.add('shutter-flash-anim');
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    /**
+     * Chụp và trung bình cộng nhiều khung hình để giảm hạt nhiễu khi chụp tối ở chế độ Ultra
+     */
+    async function captureMultiFrameUltra(finalW, finalH, frameCount = 5) {
+      const accum = new Float32Array(finalW * finalH * 4);
+      let collected = 0;
+
+      dom.burstIndicator.classList.remove('hidden');
+
+      try {
+        for (let idx = 0; idx < frameCount; idx++) {
+          dom.burstText.textContent = `Đang ghép khung ${idx + 1}/${frameCount}...`;
+          if (dom.video.readyState >= 2) {
+            workCanvas.width = finalW;
+            workCanvas.height = finalH;
+            workCtx.save();
+            if (state.facingMode === 'user') {
+              workCtx.translate(finalW, 0);
+              workCtx.scale(-1, 1);
+            }
+            workCtx.drawImage(dom.video, 0, 0, finalW, finalH);
+            workCtx.restore();
+
+            const frameData = workCtx.getImageData(0, 0, finalW, finalH).data;
+            for (let i = 0; i < frameData.length; i += 4) {
+              accum[i] += frameData[i];
+              accum[i + 1] += frameData[i + 1];
+              accum[i + 2] += frameData[i + 2];
+              accum[i + 3] += 255;
+            }
+            collected++;
+          }
+          if (idx < frameCount - 1) {
+            await sleep(75);
+          }
+        }
+      } finally {
+        dom.burstIndicator.classList.add('hidden');
+      }
+
+      if (collected === 0) return null;
+
+      const avgImg = workCtx.createImageData(finalW, finalH);
+      for (let i = 0; i < accum.length; i += 4) {
+        avgImg.data[i] = accum[i] / collected;
+        avgImg.data[i + 1] = accum[i + 1] / collected;
+        avgImg.data[i + 2] = accum[i + 2] / collected;
+        avgImg.data[i + 3] = 255;
+      }
+
+      workCtx.putImageData(avgImg, 0, 0);
+
+      let blurImg = null;
+      if (state.denoise > 0 || state.sharpness > 0) {
+        blurCanvas.width = finalW;
+        blurCanvas.height = finalH;
+        blurCtx.save();
+        const blurPx = Math.max(1, Math.round((state.denoise / 100) * 3 + (state.sharpness > 0 ? 1 : 0)));
+        blurCtx.filter = `blur(${blurPx}px)`;
+        blurCtx.drawImage(workCanvas, 0, 0);
+        blurCtx.restore();
+        blurImg = blurCtx.getImageData(0, 0, finalW, finalH);
+      }
+
+      const finalProcessed = processFrameImageData(avgImg, blurImg, finalW, finalH);
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = finalW;
+      outCanvas.height = finalH;
+      const outCtx = outCanvas.getContext('2d');
+      outCtx.putImageData(finalProcessed, 0, 0);
+      return outCanvas;
+    }
+
+    async function handleCapture() {
+      if (!state.stream || dom.video.readyState < 2 || state.isCapturing) {
+        showToast('Camera chưa sẵn sàng để chụp');
+        return;
+      }
+
+      state.isCapturing = true;
+      triggerShutterFlash();
+
+      try {
+        const srcW = dom.video.videoWidth || 1280;
+        const srcH = dom.video.videoHeight || 720;
+
+        // Chế độ Ultra giữ độ phân giải tối đa của luồng video (giới hạn an toàn 2560px cạnh dài để tránh tràn bộ nhớ điện thoại)
+        const maxSide = state.ultra ? 2560 : 1920;
+        const scale = Math.min(1, maxSide / Math.max(srcW, srcH));
+        const finalW = Math.max(1, Math.round(srcW * scale));
+        const finalH = Math.max(1, Math.round(srcH * scale));
+
+        let resultCanvas;
+        if (state.ultra) {
+          resultCanvas = await captureMultiFrameUltra(finalW, finalH, 5);
+        } else {
+          resultCanvas = document.createElement('canvas');
+          const rCtx = resultCanvas.getContext('2d', { willReadFrequently: true });
+          drawProcessedToCanvas(dom.video, resultCanvas, rCtx, finalW, finalH);
+        }
+
+        if (!resultCanvas) {
+          showToast('Không lấy được khung hình để lưu');
+          return;
+        }
+
+        const dataUrl = resultCanvas.toDataURL('image/png');
+        state.lastDataUrl = dataUrl;
+        state.lastResolution = `${finalW}×${finalH}${state.ultra ? ' • 5-Frame Ultra' : ''}`;
+
+        // Cập nhật ảnh thu nhỏ góc dưới
+        dom.lastPhotoThumb.src = dataUrl;
+        dom.lastPhotoThumb.classList.remove('hidden');
+        dom.lastPhotoPlaceholder.classList.add('hidden');
+        dom.lastPhotoBtn.disabled = false;
+
+        openPreviewModal(dataUrl, state.lastResolution);
+      } catch (err) {
+        console.error('Lỗi khi chụp ảnh:', err);
+        showToast('Có lỗi xảy ra khi xử lý ảnh chụp');
+      } finally {
+        state.isCapturing = false;
+      }
+    }
+
+    // =========================================================================
+    // 6. MODAL XEM LẠI ẢNH, THU PHÓNG & TẢI PNG / JPEG
+    // =========================================================================
+    function setZoom(zoomValue) {
+      const z = Math.max(1, Math.min(4, Number(zoomValue) || 1));
+      dom.zoomSlider.value = z;
+      dom.zoomLabel.textContent = `${z.toFixed(2).replace(/\.00$/, '.0')}x`;
+      dom.capturedImage.style.transform = `scale(${z})`;
+    }
+
+    function openPreviewModal(dataUrl, infoText) {
+      dom.capturedImage.src = dataUrl;
+      dom.capturedInfo.textContent = infoText;
+      setZoom(1);
+      dom.previewModal.classList.remove('hidden');
+    }
+
+    function closePreviewModal() {
+      dom.previewModal.classList.add('hidden');
+    }
+
+    function downloadImage(format) {
+      if (!state.lastDataUrl) return;
+
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const link = document.createElement('a');
+
+      if (format === 'jpeg') {
+        const tempImg = new Image();
+        tempImg.onload = () => {
+          const jpegCanvas = document.createElement('canvas');
+          jpegCanvas.width = tempImg.naturalWidth;
+          jpegCanvas.height = tempImg.naturalHeight;
+          const jCtx = jpegCanvas.getContext('2d');
+          jCtx.fillStyle = '#000000';
+          jCtx.fillRect(0, 0, jpegCanvas.width, jpegCanvas.height);
+          jCtx.drawImage(tempImg, 0, 0);
+
+          link.href = jpegCanvas.toDataURL('image/jpeg', 0.94);
+          link.download = `ultra-night-${timestamp}.jpg`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast('Đã xuất file JPEG');
+        };
+        tempImg.src = state.lastDataUrl;
+      } else {
+        link.href = state.lastDataUrl;
+        link.download = `ultra-night-${timestamp}.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Đã xuất file PNG');
+      }
+    }
+
+    // =========================================================================
+    // 7. GẮN SỰ KIỆN TƯƠNG TÁC (CLICK, TOUCH, SLIDERS, MODAL)
+    // =========================================================================
+    function bindEvents() {
+      dom.dismissNoticeBtn.addEventListener('click', () => {
+        dom.envNotice.classList.add('hidden');
+      });
+
+      dom.retryCamBtn.addEventListener('click', () => {
+        startCamera(state.facingMode);
+      });
+
+      dom.switchCamBtn.addEventListener('click', () => {
+        const nextFacing = state.facingMode === 'environment' ? 'user' : 'environment';
+        startCamera(nextFacing);
+      });
+
+      dom.torchBtn.addEventListener('click', toggleTorch);
+
+      dom.toggleControlsBtn.addEventListener('click', () => {
+        state.controlsOpen = !state.controlsOpen;
+        dom.controlsDrawer.classList.toggle('hidden', !state.controlsOpen);
+      });
+
+      dom.resetParamsBtn.addEventListener('click', () => {
+        applyPreset('normal');
+        showToast('Đã đặt lại thông số mặc định');
+      });
+
+      dom.presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyPreset(btn.dataset.preset);
+        });
+      });
+
+      dom.ultraToggle.addEventListener('change', (e) => {
+        state.ultra = e.target.checked;
+        markCustomPreset();
+        if (state.stream) {
+          startCamera(state.facingMode);
+        }
+      });
+
+      dom.sliderBrightness.addEventListener('input', (e) => {
+        state.brightness = Number(e.target.value);
+        markCustomPreset();
+      });
+
+      dom.sliderContrast.addEventListener('input', (e) => {
+        state.contrast = Number(e.target.value);
+        markCustomPreset();
+      });
+
+      dom.sliderShadow.addEventListener('input', (e) => {
+        state.shadow = Number(e.target.value);
+        markCustomPreset();
+      });
+
+      dom.sliderDenoise.addEventListener('input', (e) => {
+        state.denoise = Number(e.target.value);
+        markCustomPreset();
+      });
+
+      dom.sliderSharpness.addEventListener('input', (e) => {
+        state.sharpness = Number(e.target.value);
+        markCustomPreset();
+      });
+
+      dom.shutterBtn.addEventListener('click', handleCapture);
+
+      dom.lastPhotoBtn.addEventListener('click', () => {
+        if (state.lastDataUrl) {
+          openPreviewModal(state.lastDataUrl, state.lastResolution);
+        }
+      });
+
+      dom.closeModalBtn.addEventListener('click', closePreviewModal);
+      dom.zoomSlider.addEventListener('input', (e) => setZoom(e.target.value));
+      dom.zoomInBtn.addEventListener('click', () => setZoom(Number(dom.zoomSlider.value) + 0.5));
+      dom.zoomOutBtn.addEventListener('click', () => setZoom(Number(dom.zoomSlider.value) - 0.5));
+
+      dom.downloadPngBtn.addEventListener('click', () => downloadImage('png'));
+      dom.downloadJpegBtn.addEventListener('click', () => downloadImage('jpeg'));
+
+      // Tự động tạm dừng luồng khi chuyển tab hoặc khóa màn hình điện thoại
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (state.rafId) {
+            cancelAnimationFrame(state.rafId);
+            state.rafId = null;
+          }
+        } else if (state.stream && !state.rafId) {
+          renderLoop();
+        }
+      });
+
+      window.addEventListener('beforeunload', stopCurrentStream);
+    }
+
+    // Khởi tạo ứng dụng khi tải trang
+    window.addEventListener('load', () => {
+      syncUI();
+      bindEvents();
+      startCamera('environment');
+    });
+  </script>
+</body>
+</html>

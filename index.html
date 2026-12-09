@@ -2,47 +2,47 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Camera chống chói</title>
+<title>Camera chống chói — Bản nhẹ máy yếu</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff;font:16px/1.4 system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff;font:15px/1.4 system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
 #view{position:fixed;inset:0;overflow:hidden;touch-action:none;background:#000}
 #camView{
   width:100%;height:100%;
   object-fit:cover;
   transform-origin:center center;
   transform:translate3d(0,0,0) scale(1);
-  will-change:transform,filter;
+  backface-visibility:hidden;
 }
 #camView.fit{object-fit:contain}
-.top{position:fixed;left:0;right:0;top:0;z-index:4;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px}
-.round{width:46px;height:46px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
-.pill{background:rgba(0,0,0,.55);color:#fff;font-size:.8rem;padding:5px 12px;border-radius:99px}
-#zt{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 64px);z-index:4;font-weight:800;font-size:1rem;background:#ffb400;color:#1a1400;padding:5px 16px;border-radius:99px}
-#zbig{position:fixed;left:0;right:0;top:42%;z-index:4;text-align:center;font-size:4rem;font-weight:800;text-shadow:0 2px 14px #000;pointer-events:none;opacity:0;transition:opacity .3s}
+.top{position:fixed;left:0;right:0;top:0;z-index:4;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px}
+.round{width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.58);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.pill{background:rgba(0,0,0,.58);color:#fff;font-size:.78rem;padding:5px 11px;border-radius:99px}
+#zt{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 62px);z-index:4;font-weight:800;font-size:.95rem;background:#ffb400;color:#1a1400;padding:4px 14px;border-radius:99px}
+#zbig{position:fixed;left:0;right:0;top:42%;z-index:4;text-align:center;font-size:3.6rem;font-weight:800;text-shadow:0 2px 12px #000;pointer-events:none;opacity:0;transition:opacity .25s}
 #zbig.on{opacity:1;transition:none}
-#msg{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 112px);z-index:4;text-align:center;font-size:.85rem;text-shadow:0 1px 6px #000;pointer-events:none}
-.bottom{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(transparent,rgba(0,0,0,.65))}
+#msg{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 108px);z-index:4;text-align:center;font-size:.84rem;text-shadow:0 1px 6px #000;pointer-events:none}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:8px 16px calc(env(safe-area-inset-bottom,0px) + 16px);background:linear-gradient(transparent,rgba(0,0,0,.68))}
 .chips{display:flex;justify-content:center;gap:8px;margin-bottom:8px}
-.chips button{border:0;border-radius:99px;padding:5px 14px;background:rgba(0,0,0,.55);color:#fff;font:inherit;font-weight:600;font-size:.85rem;cursor:pointer}
+.chips button{border:0;border-radius:99px;padding:5px 13px;background:rgba(0,0,0,.58);color:#fff;font:inherit;font-weight:700;font-size:.84rem;cursor:pointer}
 .chips button.on{background:#ffb400;color:#1a1400}
 #zr{width:100%;accent-color:#ffb400;margin:0 0 10px}
 .row{display:flex;align-items:center;justify-content:space-between}
-#shot{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.9);box-shadow:inset 0 0 0 4px #000;cursor:pointer}
-#shot:active{transform:scale(.94)}
+#shot{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.92);box-shadow:inset 0 0 0 3px #000;cursor:pointer}
+#shot:active{transform:scale(.95)}
 label.round input{display:none}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;max-height:65vh;overflow:auto;background:#1c2026;color:#f3f5f8;border-radius:20px 20px 0 0;padding:14px 18px calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateY(105%);transition:transform .2s}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;max-height:65vh;overflow:auto;background:#1a1e24;color:#f3f5f8;border-radius:18px 18px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateY(105%);transition:transform .18s}
 .sheet.open{transform:none}
-.sheet h2{margin:0 0 6px;font-size:1.05rem;display:flex;justify-content:space-between;align-items:center}
-.sheet h2 button{border:0;background:#343b46;color:#fff;border-radius:99px;padding:6px 14px;font:inherit;cursor:pointer}
-.sheet .f{margin-top:12px}
-.sheet label{display:flex;justify-content:space-between;font-size:.9rem}
+.sheet h2{margin:0 0 6px;font-size:1rem;display:flex;justify-content:space-between;align-items:center}
+.sheet h2 button{border:0;background:#323944;color:#fff;border-radius:99px;padding:5px 12px;font:inherit;cursor:pointer}
+.sheet .f{margin-top:11px}
+.sheet label{display:flex;justify-content:space-between;font-size:.88rem}
 .sheet output{color:#aeb6c2}
 .sheet input[type=range]{width:100%;accent-color:#ffb400}
 .sheet .ck{gap:10px;justify-content:flex-start;align-items:center}
 #gate,#res{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
-#gate button,#res button{border:0;border-radius:12px;padding:12px 22px;background:#ffb400;color:#1a1400;font:inherit;font-weight:700;cursor:pointer}
+#gate button,#res button{border:0;border-radius:12px;padding:12px 20px;background:#ffb400;color:#1a1400;font:inherit;font-weight:700;cursor:pointer}
 #res img{max-width:100%;max-height:76%;border-radius:10px}
 [hidden]{display:none!important}
 </style>
@@ -54,7 +54,7 @@ label.round input{display:none}
 
 <div class="top">
   <button class="round" id="bGear" aria-label="Cài đặt">⚙</button>
-  <span class="pill" id="tag">Mượt + Chống chói đèn</span>
+  <span class="pill" id="tag">Máy yếu · Mượt</span>
   <span class="pill" id="resTxt" hidden></span>
 </div>
 <div id="zt" hidden></div>
@@ -66,9 +66,9 @@ label.round input{display:none}
     <button data-z="1" class="on">1x</button>
     <button data-z="2">2x</button>
     <button data-z="5">5x</button>
-    <button data-z="12">12x</button>
+    <button data-z="10">10x</button>
   </div>
-  <input type="range" id="zr" min="1" max="12" step="0.1" value="1" aria-label="Zoom">
+  <input type="range" id="zr" min="1" max="10" step="0.1" value="1" aria-label="Zoom">
   <div class="row">
     <label class="round" id="bPick" aria-label="Chọn ảnh">🖼<input type="file" id="file" accept="image/*"></label>
     <button id="shot" aria-label="Chụp"></button>
@@ -77,12 +77,13 @@ label.round input{display:none}
 </div>
 
 <div class="sheet" id="sheet">
-  <h2>Chỉnh nhanh <button id="bClose">Xong</button></h2>
-  <div class="f"><label for="br">Độ sáng màn hình (không tối khung hình) <output id="obr">125%</output></label><input type="range" id="br" min="70" max="180" value="125"></div>
-  <div class="f"><label for="gl">Hãm chói bóng đèn <output id="ogl">65%</output></label><input type="range" id="gl" min="0" max="100" value="65"></div>
-  <div class="f"><label for="ct">Độ rõ nét / tương phản <output id="oct">115%</output></label><input type="range" id="ct" min="80" max="150" value="115"></div>
+  <h2>Tối ưu cho máy yếu <button id="bClose">Xong</button></h2>
+  <div class="f"><label for="br">Sáng nền (giữ rõ cảnh) <output id="obr">135%</output></label><input type="range" id="br" min="90" max="190" value="135"></div>
+  <div class="f"><label for="gl">Giảm chói đèn nhẹ <output id="ogl">45%</output></label><input type="range" id="gl" min="0" max="100" value="45"></div>
+  <div class="f"><label for="ct">Độ rõ nét <output id="oct">112%</output></label><input type="range" id="ct" min="85" max="145" value="112"></div>
   <div class="f" id="expW" hidden><label for="e">Phơi sáng cảm biến <output id="oe">0</output></label><input type="range" id="e" step="1"></div>
-  <div class="f"><label class="ck"><input type="checkbox" id="fastMode" checked> Chế độ siêu mượt khi lia máy (khuyên dùng)</label></div>
+  <div class="f"><label class="ck"><input type="checkbox" id="ultraLite" checked> Siêu nhẹ (khung 540p, 24fps cho máy yếu)</label></div>
+  <div class="f"><label class="ck"><input type="checkbox" id="pauseHidden" checked> Tự nghỉ khi chuyển tab / khóa màn hình</label></div>
 </div>
 
 <div id="gate" hidden><div id="gmsg">Cần cho phép dùng camera.</div><button id="gBtn">Bật camera</button></div>
@@ -97,16 +98,16 @@ function applyVisual(){
   var br=$('br').value/100;
   var gl=$('gl').value/100;
   var ct=$('ct').value/100;
-  // Giảm chói đèn bằng cách hãm nhẹ độ chói đỉnh mà vẫn giữ độ sáng nền cao
-  var effBright=Math.max(0.65, br*(1-0.22*gl));
-  var effContrast=ct*(1-0.12*gl);
-  var effSaturate=1-0.15*gl;
-  v.style.filter='brightness('+effBright.toFixed(2)+') contrast('+effContrast.toFixed(2)+') saturate('+effSaturate.toFixed(2)+')';
+  // Giữ độ sáng nền cao để không bị tối thui, chỉ hãm chói đèn vừa phải
+  var bright=Math.max(0.85, br*(1-0.16*gl));
+  var contrast=Math.max(0.8, ct*(1-0.08*gl));
+  var sat=Math.max(0.75, 1-0.12*gl);
+  v.style.filter='brightness('+bright.toFixed(2)+') contrast('+contrast.toFixed(2)+') saturate('+sat.toFixed(2)+')';
   v.style.transform='translate3d(0,0,0) scale('+Z+')';
 }
 
 function setZoom(z){
-  Z=Math.max(1,Math.min(12,Number(z)||1));
+  Z=Math.max(1,Math.min(10,Number(z)||1));
   $('zr').value=Z;
   var chips=$('chips').children;
   for(var i=0;i<chips.length;i++){
@@ -123,14 +124,13 @@ function setZoom(z){
   zb.textContent='x'+Z.toFixed(1);
   zb.className='on';
   clearTimeout(zTimer);
-  zTimer=setTimeout(function(){zb.className=''},650);
+  zTimer=setTimeout(function(){zb.className=''},600);
   applyVisual();
 }
 
 $('zr').oninput=function(){setZoom(this.value)};
 $('chips').onclick=function(e){var z=e.target.dataset&&e.target.dataset.z;if(z)setZoom(+z)};
 
-// Chụm 2 ngón zoom mượt không làm giật khung hình
 var pts={},pd=0,view=$('view');
 view.addEventListener('pointerdown',function(e){pts[e.pointerId]={x:e.clientX,y:e.clientY};pd=0});
 view.addEventListener('pointermove',function(e){
@@ -161,14 +161,14 @@ function startCam(){
     $('gate').hidden=false;
     return;
   }
-  var low=$('fastMode').checked;
+  var lite=$('ultraLite').checked;
   navigator.mediaDevices.getUserMedia({
     audio:false,
     video:{
       facingMode:{ideal:'environment'},
-      width:{ideal:low?960:1280,max:1280},
-      height:{ideal:low?540:720,max:720},
-      frameRate:{ideal:30,max:30}
+      width:{ideal:lite?960:1280,max:1280},
+      height:{ideal:lite?540:720,max:720},
+      frameRate:{ideal:lite?24:30,max:30}
     }
   }).then(function(s){
     stopCam();
@@ -193,16 +193,22 @@ function startCam(){
       if(v.videoWidth){
         var t=$('resTxt');t.textContent=v.videoWidth+'x'+v.videoHeight;t.hidden=false;
       }
-    },1000);
+    },900);
   }).catch(function(err){
     $('gmsg').textContent='Không mở được camera ('+(err&&err.name?err.name:'lỗi')+'). Kiểm tra quyền Camera trên Chrome.';
     $('gate').hidden=false;
   });
 }
 
+document.addEventListener('visibilitychange',function(){
+  if(!$('pauseHidden').checked||stillUrl)return;
+  if(document.hidden){stopCam()}
+  else if(!stream){startCam()}
+});
+
 $('gBtn').onclick=startCam;
 $('bCam').onclick=startCam;
-$('fastMode').onchange=function(){if(!stillUrl)startCam()};
+$('ultraLite').onchange=function(){if(!stillUrl)startCam()};
 $('e').oninput=function(){
   $('oe').textContent=this.value;
   if(track)track.applyConstraints({advanced:[{exposureCompensation:+this.value}]}).catch(function(){});
@@ -215,24 +221,23 @@ $('br').oninput=function(){$('obr').textContent=this.value+'%';applyVisual()};
 $('gl').oninput=function(){$('ogl').textContent=this.value+'%';applyVisual()};
 $('ct').oninput=function(){$('oct').textContent=this.value+'%';applyVisual()};
 
-// Chụp nhanh 1 lần khi bấm nút chụp để không khựng máy
 $('shot').onclick=function(){
-  var c=document.createElement('canvas');
   var w=stillUrl?v.naturalWidth:v.videoWidth;
   var h=stillUrl?v.naturalHeight:v.videoHeight;
   if(!w||!h){$('msg').textContent='Chưa có khung hình để chụp.';return}
-  var outW=Math.min(w,1280);
+  var c=document.createElement('canvas');
+  var outW=Math.min(w,960);
   var outH=Math.round(outW*h/w);
   c.width=outW;c.height=outH;
   var x=c.getContext('2d');
   var cw=w/Z,ch=h/Z,sx=(w-cw)/2,sy=(h-ch)/2;
   var br=$('br').value/100,gl=$('gl').value/100,ct=$('ct').value/100;
-  var effBright=Math.max(0.65, br*(1-0.22*gl));
-  var effContrast=ct*(1-0.12*gl);
-  var effSaturate=1-0.15*gl;
-  x.filter='brightness('+effBright.toFixed(2)+') contrast('+effContrast.toFixed(2)+') saturate('+effSaturate.toFixed(2)+')';
+  var bright=Math.max(0.85, br*(1-0.16*gl));
+  var contrast=Math.max(0.8, ct*(1-0.08*gl));
+  var sat=Math.max(0.75, 1-0.12*gl);
+  x.filter='brightness('+bright.toFixed(2)+') contrast('+contrast.toFixed(2)+') saturate('+sat.toFixed(2)+')';
   x.drawImage(v,sx,sy,cw,ch,0,0,outW,outH);
-  $('out').src=c.toDataURL('image/jpeg',0.9);
+  $('out').src=c.toDataURL('image/jpeg',0.86);
   $('rinfo').textContent=outW+'x'+outH+' · nhấn giữ ảnh để lưu';
   $('res').hidden=false;
 };

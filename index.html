@@ -61,6 +61,9 @@ input[type=file]{display:none}
   <div><label for="g">Giảm chói <output id="og">70</output></label><input type="range" id="g" min="0" max="100" value="70"></div>
   <div><label for="s">Nâng vùng tối <output id="os">50</output></label><input type="range" id="s" min="0" max="100" value="50"></div>
   <div><label for="c">Tương phản <output id="oc">20</output></label><input type="range" id="c" min="0" max="100" value="20"></div>
+  <div><label for="dn">Khử nhiễu <output id="odn">40</output></label><input type="range" id="dn" min="0" max="100" value="40"></div>
+  <div><label for="sh">Làm nét <output id="osh">40</output></label><input type="range" id="sh" min="0" max="100" value="40"></div>
+  <div><label style="gap:10px;justify-content:flex-start"><input type="checkbox" id="as" checked> Chống rung: chụp 8 tấm, giữ tấm nét nhất</label></div>
   <div id="expW" hidden><label for="e">Phơi sáng camera <output id="oe">0</output></label><input type="range" id="e" step="1"></div>
   <div><label style="gap:10px;justify-content:flex-start"><input type="checkbox" id="cmp"> Giữ để xem ảnh gốc (so sánh)</label></div>
 </div>
@@ -92,7 +95,7 @@ function buildLut(){
 }
 function process(w,h,raw){
   if($('cmp').checked)return;
-  var im=ctx.getImageData(0,0,w,h),d=im.data;
+  var im=ctx.getImageData(0,0,w,h),d=im.data;denoise(im,w,h,dn());
   for(var i=0;i<d.length;i+=4){
     var r=d[i],g=d[i+1],b=d[i+2];
     var L=(0.299*r+0.587*g+0.114*b)|0;
@@ -100,7 +103,7 @@ function process(w,h,raw){
     if(L===0){var v=lut[0];d[i]=d[i+1]=d[i+2]=v;continue}
     d[i]=r*sc;d[i+1]=g*sc;d[i+2]=b*sc;
   }
-  ctx.putImageData(im,0,0);
+  sharpen(im,w,h,sa());ctx.putImageData(im,0,0);
 }
 function drawSrc(src,sw,sh,maxW){
   var sc=Math.min(1,maxW/sw),w=Math.round(sw*sc),h=Math.round(sh*sc);
@@ -119,10 +122,10 @@ function say(t){$('msg').textContent=t}
 $('bStart').onclick=function(){
   if(stream){stop();return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('Trình duyệt hoặc khung xem này không cho mở camera. Dùng nút "Chọn ảnh" để chụp bằng camera máy rồi xử lý.');return}
-  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false}).then(function(s){
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:false}).then(function(s){
     stream=s;track=s.getVideoTracks()[0];video.srcObject=s;var pp=video.play();if(pp&&pp.catch)pp.catch(function(){});still=null;setTimeout(function(){if(stream&&!(video.videoWidth>0))say('Camera đã bật nhưng chưa có hình. Thử bấm Tắt camera rồi Bật lại, hoặc dùng nút "Chọn ảnh".')},3000);
     $('empty').hidden=true;$('bStart').textContent='Tắt camera';$('bShot').disabled=false;say('');
-    setupExposure();cancelAnimationFrame(raf);loop();
+    setupExposure();setTimeout(function(){if(video.videoWidth)say('Độ phân giải camera: '+video.videoWidth+'x'+video.videoHeight)},1200);cancelAnimationFrame(raf);loop();
   }).catch(function(e){
     say('Không mở được camera ('+(e&&e.name?e.name:'lỗi')+'). Hãy cho phép quyền camera, hoặc dùng nút "Chọn ảnh".');
   });
@@ -148,13 +151,50 @@ $('e').oninput=function(){
   $('oe').textContent=this.value;
   if(track)track.applyConstraints({advanced:[{exposureCompensation:+this.value}]}).catch(function(){});
 };
-['g','s','c'].forEach(function(id){
+['g','s','c','sh','dn'].forEach(function(id){
   $(id).oninput=function(){$('o'+id).textContent=this.value;if(still){buildLut();renderStill()}};
 });
 $('cmp').onchange=function(){if(still){buildLut();renderStill()}};
 ['pointerdown'].forEach(function(){});
 
-$('bShot').onclick=function(){
+function dn(){return $('dn').value/100}
+function denoise(im,w,h,a){
+  if(a<=0)return;
+  var s=new Uint8ClampedArray(im.data),d=im.data,r=w*4,t=10+55*a,wt=new Float32Array(3100);
+  for(var k=0;k<3100;k++)wt[k]=Math.exp(-(k*64)/(3*t*t));
+  for(var y=1;y<h-1;y++){for(var x=1;x<w-1;x++){
+    var i=(y*w+x)*4,c0=s[i],c1=s[i+1],c2=s[i+2],a0=0,a1=0,a2=0,sw=0;
+    for(var dy=-1;dy<=1;dy++){for(var dx=-1;dx<=1;dx++){
+      var j=i+dy*r+dx*4,p=s[j],q=s[j+1],u=s[j+2],e0=p-c0,e1=q-c1,e2=u-c2;
+      var f=wt[(e0*e0+e1*e1+e2*e2)>>6];a0+=p*f;a1+=q*f;a2+=u*f;sw+=f;
+    }}
+    d[i]=a0/sw;d[i+1]=a1/sw;d[i+2]=a2/sw;
+  }}
+}
+function sa(){return $('sh').value/100*0.8}
+function sharpen(im,w,h,a){if(a<=0)return;var s=new Uint8ClampedArray(im.data),d=im.data,r=w*4;for(var y=1;y<h-1;y++){for(var x=1;x<w-1;x++){var i=(y*w+x)*4;for(var k=0;k<3;k++){var j=i+k;d[j]=s[j]*(1+4*a)-a*(s[j-4]+s[j+4]+s[j-r]+s[j+r])}}}}
+function score(im){var d=im.data,w=im.width,h=im.height,g=new Float32Array(w*h);for(var i=0,j=0;i<d.length;i+=4,j++)g[j]=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];var s=0,s2=0,c=0;for(var y=1;y<h-1;y++)for(var x=1;x<w-1;x++){var p=y*w+x,l=4*g[p]-g[p-1]-g[p+1]-g[p-w]-g[p+w];s+=l;s2+=l*l;c++}var m=s/c;return s2/c-m*m}
+function shoot(){
+  if(!stream)return;
+  var w=video.videoWidth,h=video.videoHeight;
+  if(!w){say('Camera chưa có hình, chờ một chút rồi chụp lại.');return}
+  var best=document.createElement('canvas');best.width=w;best.height=h;
+  var bx=best.getContext('2d',{willReadFrequently:true});
+  var sm=document.createElement('canvas');sm.width=320;sm.height=Math.round(320*h/w);
+  var sx=sm.getContext('2d',{willReadFrequently:true});
+  var n=$('as').checked?8:1,i=0,bs=-1;
+  $('bShot').disabled=true;say(n>1?'Giữ yên máy, đang chụp '+n+' tấm...':'');
+  function finish(){
+    buildLut();var im=bx.getImageData(0,0,w,h);denoise(im,w,h,dn());apply(im.data);sharpen(im,w,h,sa());bx.putImageData(im,0,0);
+    show(best);$('bShot').disabled=!stream;say('Ảnh '+w+'x'+h+(n>1?', đã chọn tấm nét nhất.':'.'));
+  }
+  (function step(){
+    if(n===1){bx.drawImage(video,0,0,w,h)}
+    else{sx.drawImage(video,0,0,sm.width,sm.height);var sc=score(sx.getImageData(0,0,sm.width,sm.height));if(sc>bs){bs=sc;bx.drawImage(video,0,0,w,h)}}
+    if(++i<n){setTimeout(step,90)}else{finish()}
+  })();
+}
+$('bShot').onclick=shoot;function oldShot(){
   if(!stream)return;
   buildLut();
   var w=video.videoWidth,h=video.videoHeight,c=document.createElement('canvas');

@@ -13,16 +13,17 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff;font:16px/1.4 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 #view{position:fixed;inset:0;touch-action:none;background:#000}
-#cv{width:100%;height:100%;display:block;object-fit:cover}
+#cv{width:100%;height:100%;display:block;object-fit:cover;transform:translateZ(0);will-change:contents}
 #cv.fit{object-fit:contain}
-.top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px}
+#ov{position:fixed;inset:0;pointer-events:none;z-index:2}
+.top{position:fixed;left:0;right:0;top:0;z-index:4;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px}
 .round{width:46px;height:46px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 .pill{background:rgba(0,0,0,.55);color:#fff;font-size:.8rem;padding:4px 12px;border-radius:99px}
-#zt{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 64px);font-weight:800;font-size:1rem;background:var(--accent);color:var(--ink);padding:5px 16px;border-radius:99px}
-#zbig{position:fixed;left:0;right:0;top:42%;text-align:center;font-size:4.2rem;font-weight:800;text-shadow:0 2px 14px #000;pointer-events:none;opacity:0;transition:opacity .35s}
+#zt{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 64px);z-index:4;font-weight:800;font-size:1rem;background:var(--accent);color:var(--ink);padding:5px 16px;border-radius:99px}
+#zbig{position:fixed;left:0;right:0;top:42%;z-index:4;text-align:center;font-size:4.2rem;font-weight:800;text-shadow:0 2px 14px #000;pointer-events:none;opacity:0;transition:opacity .35s}
 #zbig.on{opacity:1;transition:none}
-#msg{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 112px);text-align:center;font-size:.85rem;text-shadow:0 1px 6px #000;pointer-events:none}
-.bottom{position:fixed;left:0;right:0;bottom:0;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(transparent,rgba(0,0,0,.6))}
+#msg{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 112px);z-index:4;text-align:center;font-size:.85rem;text-shadow:0 1px 6px #000;pointer-events:none}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(transparent,rgba(0,0,0,.62))}
 .chips{display:flex;justify-content:center;gap:8px;margin-bottom:8px}
 .chips button{border:0;border-radius:99px;padding:5px 14px;background:rgba(0,0,0,.55);color:#fff;font:inherit;font-weight:600;font-size:.85rem;cursor:pointer}
 .chips button.on{background:var(--accent);color:var(--ink)}
@@ -32,29 +33,32 @@ html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff;font:1
 #shot:active{transform:scale(.94)}
 #shot[disabled]{opacity:.5}
 label.round input{display:none}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-height:62vh;overflow:auto;background:var(--panel);color:var(--text);border-radius:20px 20px 0 0;padding:14px 18px calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateY(105%);transition:transform .25s;box-shadow:0 -8px 30px rgba(0,0,0,.45)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;max-height:66vh;overflow:auto;background:var(--panel);color:var(--text);border-radius:20px 20px 0 0;padding:14px 18px calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateY(105%);transition:transform .22s;box-shadow:0 -8px 30px rgba(0,0,0,.45)}
 .sheet.open{transform:none}
 .sheet h2{margin:0 0 4px;font-size:1.05rem;display:flex;justify-content:space-between;align-items:center}
 .sheet h2 button{border:0;background:var(--line);color:var(--text);border-radius:99px;padding:6px 14px;font:inherit;cursor:pointer}
-.sheet div.f{margin-top:12px}
+.sheet div.f{margin-top:11px}
 .sheet label{display:flex;justify-content:space-between;font-size:.9rem}
 .sheet output{color:var(--mute)}
 .sheet input[type=range]{width:100%;accent-color:var(--accent)}
 .sheet .ck{gap:10px;justify-content:flex-start;align-items:center}
-#gate{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#gate{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
 #gate button,#res button{border:0;border-radius:14px;padding:14px 24px;background:var(--accent);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
-#res{position:fixed;inset:0;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px)}
+#res{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px)}
 #res img{max-width:100%;max-height:76%;border-radius:10px}
 button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div id="view"><canvas id="cv"></canvas></div>
+<div id="view">
+  <canvas id="cv"></canvas>
+  <canvas id="ov"></canvas>
+</div>
 
 <div class="top">
   <button class="round" id="bGear" aria-label="Cài đặt">⚙</button>
-  <span class="pill" id="tag">Đã chống chói</span>
+  <span class="pill" id="tag">HDR + Chống chói</span>
   <span class="pill" id="resTxt" hidden></span>
 </div>
 <div id="zt" hidden></div>
@@ -73,12 +77,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 
 <div class="sheet" id="sheet">
   <h2>Cài đặt <button id="bClose">Xong</button></h2>
-  <div class="f"><label for="g">Giảm chói <output id="og">70</output></label><input type="range" id="g" min="0" max="100" value="70"></div>
-  <div class="f"><label for="s">Nâng vùng tối <output id="os">50</output></label><input type="range" id="s" min="0" max="100" value="50"></div>
-  <div class="f"><label for="c">Tương phản <output id="oc">20</output></label><input type="range" id="c" min="0" max="100" value="20"></div>
-  <div class="f"><label for="dn">Khử nhiễu <output id="odn">40</output></label><input type="range" id="dn" min="0" max="100" value="40"></div>
-  <div class="f"><label for="sh">Làm nét <output id="osh">40</output></label><input type="range" id="sh" min="0" max="100" value="40"></div>
+  <div class="f"><label for="g">Giảm chói đèn <output id="og">75</output></label><input type="range" id="g" min="0" max="100" value="75"></div>
+  <div class="f"><label for="s">Nâng vùng tối <output id="os">68</output></label><input type="range" id="s" min="0" max="100" value="68"></div>
+  <div class="f"><label for="c">Tương phản <output id="oc">24</output></label><input type="range" id="c" min="0" max="100" value="24"></div>
+  <div class="f"><label for="dn">Khử nhiễu <output id="odn">30</output></label><input type="range" id="dn" min="0" max="100" value="30"></div>
+  <div class="f"><label for="sh">Làm nét <output id="osh">45</output></label><input type="range" id="sh" min="0" max="100" value="45"></div>
   <div class="f" id="expW" hidden><label for="e">Phơi sáng camera <output id="oe">0</output></label><input type="range" id="e" step="1"></div>
+  <div class="f"><label class="ck"><input type="checkbox" id="det" checked> Nhận diện đèn &amp; vùng sáng mạnh</label></div>
+  <div class="f"><label class="ck"><input type="checkbox" id="smoothPan" checked> Mượt khi lia máy (tự giảm tải lúc di chuyển)</label></div>
   <div class="f"><label class="ck"><input type="checkbox" id="as" checked> Chống rung: chụp 8 tấm, giữ tấm nét nhất</label></div>
   <div class="f"><label class="ck"><input type="checkbox" id="cmp"> Xem ảnh gốc (so sánh)</label></div>
 </div>
@@ -89,32 +95,59 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
-var cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true});
+var cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true,alpha:false,desynchronized:true});
+var ov=$('ov'),octx=ov.getContext('2d');
 var video=document.createElement('video');video.setAttribute('playsinline','');video.setAttribute('autoplay','');video.playsInline=true;video.muted=true;
 video.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';document.body.appendChild(video);
-var stream=null,track=null,still=null,raf=0,lut=new Uint8ClampedArray(256),Z=1,hw=1,hwMax=1,zTimer=0;
 
+var stream=null,track=null,still=null,raf=0,lut=new Uint8ClampedArray(256),Z=1,hw=1,hwMax=1,zTimer=0;
+var panMoving=false,panDecay=0,prevGrid=null,lightBoxes=[];
+
+// Canvas nhỏ để nhận diện vùng đèn / ánh sáng gắt nhanh
+var lcv=document.createElement('canvas');lcv.width=48;lcv.height=27;
+var lctx=lcv.getContext('2d',{willReadFrequently:true});
+
+// Giữ đường cong vùng tối sáng nên giảm chói đèn nhưng không làm tối sầm toàn màn hình
 function buildLut(){
-  var g=$('g').value/100,s=$('s').value/100,c=$('c').value/100,k=1-0.55*g,gain=1+0.12*g,gam=1/(1+0.9*s);
+  var g=$('g').value/100,s=$('s').value/100,c=$('c').value/100;
+  var knee=1-0.48*g;
+  var shadowLift=0.35*s;
+  var gam=1/(1+0.65*s);
   for(var i=0;i<256;i++){
-    var x=Math.pow(i/255,gam);
-    if(x>k){x=k+(1-k)*(1-Math.exp(-(x-k)/(1-k)))}
-    x*=gain;x=(x-0.5)*(1+c)+0.5;lut[i]=Math.max(0,Math.min(1,x))*255;
+    var u=i/255;
+    // Nâng vùng tối nhẹ bằng đường cong mềm
+    var x=Math.pow(u,gam)*(1-shadowLift*0.35)+shadowLift*0.14*(1-Math.cos(u*Math.PI))*0.5;
+    // Chỉ nén vùng sáng mạnh (> knee) để hãm bóng đèn chói
+    if(x>knee){
+      var over=(x-knee)/Math.max(0.08,1-knee);
+      x=knee+(1-knee)*(1-Math.exp(-over*(1+1.4*g)));
+    }
+    x=(x-0.5)*(1+c*0.65)+0.5;
+    if(x<0)x=0;if(x>1)x=1;
+    lut[i]=Math.round(x*255);
   }
 }
+
 function apply(d){
   for(var i=0;i<d.length;i+=4){
-    var r=d[i],g=d[i+1],b=d[i+2],L=(0.299*r+0.587*g+0.114*b)|0;
-    if(L===0){d[i]=d[i+1]=d[i+2]=lut[0];continue}
-    var sc=lut[L]/L;if(sc>4)sc=4;
-    d[i]=r*sc;d[i+1]=g*sc;d[i+2]=b*sc;
+    var r=d[i],g=d[i+1],b=d[i+2];
+    var L=(0.299*r+0.587*g+0.114*b)|0;
+    if(L<=0){d[i]=d[i+1]=d[i+2]=lut[0];continue}
+    var sc=lut[L]/L;
+    if(sc>2.6)sc=2.6; // Chặn khuếch đại quá mức gây bệt/nhiễu vùng tối
+    var nr=r*sc,ng=g*sc,nb=b*sc;
+    d[i]=nr>255?255:nr;
+    d[i+1]=ng>255?255:ng;
+    d[i+2]=nb>255?255:nb;
   }
 }
+
 function dn(){return $('dn').value/100}
-function sa(){return $('sh').value/100*0.8}
+function sa(){return $('sh').value/100*0.75}
+
 function denoise(im,w,h,a){
   if(a<=0)return;
-  var s=new Uint8ClampedArray(im.data),d=im.data,r=w*4,t=10+55*a,wt=new Float32Array(3100);
+  var s=new Uint8ClampedArray(im.data),d=im.data,r=w*4,t=12+45*a,wt=new Float32Array(3100);
   for(var k=0;k<3100;k++)wt[k]=Math.exp(-(k*64)/(3*t*t));
   for(var y=1;y<h-1;y++){for(var x=1;x<w-1;x++){
     var i=(y*w+x)*4,c0=s[i],c1=s[i+1],c2=s[i+2],a0=0,a1=0,a2=0,sw=0;
@@ -125,12 +158,14 @@ function denoise(im,w,h,a){
     d[i]=a0/sw;d[i+1]=a1/sw;d[i+2]=a2/sw;
   }}
 }
+
 function sharpen(im,w,h,a){
   if(a<=0)return;
   var s=new Uint8ClampedArray(im.data),d=im.data,r=w*4;
   for(var y=1;y<h-1;y++){for(var x=1;x<w-1;x++){var i=(y*w+x)*4;
-    for(var k=0;k<3;k++){var j=i+k;d[j]=s[j]*(1+4*a)-a*(s[j-4]+s[j+4]+s[j-r]+s[j+r])}}}
+    for(var k=0;k<3;k++){var j=i+k;var v=s[j]*(1+4*a)-a*(s[j-4]+s[j+4]+s[j-r]+s[j+r]);d[j]=v<0?0:v>255?255:v}}}
 }
+
 function score(im){
   var d=im.data,w=im.width,h=im.height,g=new Float32Array(w*h);
   for(var i=0,j=0;i<d.length;i+=4,j++)g[j]=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
@@ -138,27 +173,159 @@ function score(im){
   for(var y=1;y<h-1;y++)for(var x=1;x<w-1;x++){var p=y*w+x,l=4*g[p]-g[p-1]-g[p+1]-g[p-w]-g[p+w];s+=l;s2+=l*l;c++}
   var m=s/c;return s2/c-m*m;
 }
-function process(w,h){
+
+// Nhận diện các vùng đèn / nguồn sáng mạnh trên khung hình và đo mức lia máy
+function detectLightsAndMotion(src,sx,sy,cw,ch){
+  var gw=lcv.width,gh=lcv.height;
+  lctx.drawImage(src,sx,sy,cw,ch,0,0,gw,gh);
+  var px=lctx.getImageData(0,0,gw,gh).data;
+  var grid=new Float32Array(gw*gh);
+  var diffSum=0;
+
+  for(var i=0,j=0;i<px.length;i+=4,j++){
+    var lum=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];
+    grid[j]=lum;
+    if(prevGrid)diffSum+=Math.abs(lum-prevGrid[j]);
+  }
+
+  if(prevGrid){
+    var avgDiff=diffSum/(gw*gh);
+    if(avgDiff>9.5){panDecay=12}
+    else if(panDecay>0){panDecay--}
+  }
+  prevGrid=grid;
+  panMoving=$('smoothPan').checked && panDecay>0;
+
+  if(!$('det').checked){lightBoxes=[];return}
+
+  // Ngưỡng sáng mạnh cho bóng đèn / điểm sáng gắt
+  var vis=new Uint8Array(gw*gh);
+  var boxes=[];
+  for(var y=0;y<gh;y++){
+    for(var x=0;x<gw;x++){
+      var idx=y*gw+x;
+      if(vis[idx]||grid[idx]<208)continue;
+      // Gom cụm các ô sáng liền kề thành 1 vùng đèn
+      var minX=x,maxX=x,minY=y,maxY=y,peak=grid[idx],sumL=0,cnt=0;
+      var stack=[idx];vis[idx]=1;
+      while(stack.length){
+        var cur=stack.pop();
+        var cx=cur%gw,cy=(cur/gw)|0;
+        if(cx<minX)minX=cx;if(cx>maxX)maxX=cx;
+        if(cy<minY)minY=cy;if(cy>maxY)maxY=cy;
+        if(grid[cur]>peak)peak=grid[cur];
+        sumL+=grid[cur];cnt++;
+        var nbs=[cur-1,cur+1,cur-gw,cur+gw];
+        for(var k=0;k<4;k++){
+          var nb=nbs[k];
+          if(nb<0||nb>=gw*gh||vis[nb])continue;
+          var nx=nb%gw,ny=(nb/gw)|0;
+          if(Math.abs(nx-cx)+Math.abs(ny-cy)!==1)continue;
+          if(grid[nb]>=192){vis[nb]=1;stack.push(nb)}
+        }
+      }
+      if(cnt>=1){
+        boxes.push({
+          x:(minX-0.5)/gw,
+          y:(minY-0.5)/gh,
+          w:Math.max(2,maxX-minX+2)/gw,
+          h:Math.max(2,maxY-minY+2)/gh,
+          peak:Math.round(peak),
+          isBulb:(peak>=235 && cnt<=24)
+        });
+      }
+    }
+  }
+  boxes.sort(function(a,b){return b.peak-a.peak});
+  lightBoxes=boxes.slice(0,5);
+}
+
+function drawLightOverlay(){
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var vw=window.innerWidth,vh=window.innerHeight;
+  if(ov.width!==Math.round(vw*dpr)||ov.height!==Math.round(vh*dpr)){
+    ov.width=Math.round(vw*dpr);ov.height=Math.round(vh*dpr);
+  }
+  octx.setTransform(dpr,0,0,dpr,0,0);
+  octx.clearRect(0,0,vw,vh);
+
+  if(!$('det').checked||$('cmp').checked||still||!lightBoxes.length)return;
+
+  for(var i=0;i<lightBoxes.length;i++){
+    var b=lightBoxes[i];
+    var rx=b.x*vw,ry=b.y*vh,rw=b.w*vw,rh=b.h*vh;
+    octx.save();
+    octx.strokeStyle=b.isBulb?'rgba(255,180,0,0.9)':'rgba(120,210,255,0.75)';
+    octx.lineWidth=1.5;
+    octx.strokeRect(rx,ry,rw,rh);
+
+    var label=(b.isBulb?'Đèn':'Ánh sáng')+' · hãm chói';
+    octx.font='600 11px "Be Vietnam Pro",system-ui,sans-serif';
+    var tw=octx.measureText(label).width+10;
+    var ty=ry>22?ry-20:ry+rh+4;
+    octx.fillStyle='rgba(0,0,0,0.65)';
+    octx.fillRect(rx,ty,tw,17);
+    octx.fillStyle=b.isBulb?'#ffb400':'#8be0ff';
+    octx.fillText(label,rx+5,ty+12);
+    octx.restore();
+  }
+}
+
+function process(w,h,fastPreview){
   if($('cmp').checked)return;
   var im=ctx.getImageData(0,0,w,h);
-  denoise(im,w,h,dn());apply(im.data);sharpen(im,w,h,sa());
+  if(!fastPreview&&dn()>0)denoise(im,w,h,dn());
+  apply(im.data);
+  if(!fastPreview&&sa()>0)sharpen(im,w,h,sa());
   ctx.putImageData(im,0,0);
+
+  // Giảm chói thêm ngay tại các vùng đèn/ánh sáng mạnh đã nhận diện
+  var g=$('g').value/100;
+  if(g>0&&lightBoxes.length){
+    ctx.save();
+    ctx.globalCompositeOperation='multiply';
+    var dimAlpha=Math.min(0.65,0.25+0.4*g);
+    for(var i=0;i<lightBoxes.length;i++){
+      var b=lightBoxes[i];
+      var cx=(b.x+b.w*0.5)*w,cy=(b.y+b.h*0.5)*h;
+      var rad=Math.max(b.w*w,b.h*h)*0.75+18;
+      var grad=ctx.createRadialGradient(cx,cy,rad*0.15,cx,cy,rad);
+      grad.addColorStop(0,'rgba('+(255-Math.round(90*g))+','+(255-Math.round(90*g))+','+(255-Math.round(75*g))+','+dimAlpha+')');
+      grad.addColorStop(1,'rgba(255,255,255,0)');
+      ctx.fillStyle=grad;
+      ctx.beginPath();ctx.arc(cx,cy,rad,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+  }
 }
+
 function dz(){return Math.max(1,Z/hw)}
-function drawSrc(src,sw,sh,maxW,z){
-  z=z||1;var cw=sw/z,ch=sh/z,sx=(sw-cw)/2,sy=(sh-ch)/2,sc=Math.min(1,maxW/cw),w=Math.round(cw*sc),h=Math.round(ch*sc);
+
+function drawSrc(src,sw,sh,maxW,z,fastPreview){
+  z=z||1;
+  var cw=sw/z,ch=sh/z,sx=(sw-cw)/2,sy=(sh-ch)/2;
+  detectLightsAndMotion(src,sx,sy,cw,ch);
+  var targetMaxW=panMoving?Math.min(maxW,480):maxW;
+  var sc=Math.min(1,targetMaxW/cw),w=Math.round(cw*sc),h=Math.round(ch*sc);
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
-  ctx.drawImage(src,sx,sy,cw,ch,0,0,w,h);process(w,h);
+  ctx.drawImage(src,sx,sy,cw,ch,0,0,w,h);
+  process(w,h,fastPreview||panMoving);
+  drawLightOverlay();
   $('tag').hidden=$('cmp').checked;
 }
+
 function loop(){
-  if(video.readyState>=2&&video.videoWidth>0){buildLut();drawSrc(video,video.videoWidth,video.videoHeight,640,dz())}
+  if(!document.hidden&&video.readyState>=2&&video.videoWidth>0){
+    buildLut();
+    drawSrc(video,video.videoWidth,video.videoHeight,640,dz(),true);
+  }
   raf=requestAnimationFrame(loop);
 }
+
 function say(t){$('msg').textContent=t||''}
 
 /* zoom */
-function setZoom(z,flash){
+function setZoom(z){
   Z=Math.max(1,Math.min(12,z));
   if(track&&hwMax>1){hw=Math.min(Z,hwMax);track.applyConstraints({advanced:[{zoom:hw}]}).catch(function(){})}else hw=1;
   $('zr').value=Z;
@@ -173,9 +340,10 @@ function setZoom(z,flash){
 $('zr').oninput=function(){setZoom(+this.value)};
 $('chips').onclick=function(e){var z=e.target.dataset&&e.target.dataset.z;if(z)setZoom(+z)};
 var pts={},pd=0,view=$('view');
-view.addEventListener('pointerdown',function(e){pts[e.pointerId]={x:e.clientX,y:e.clientY};pd=0});
+view.addEventListener('pointerdown',function(e){pts[e.pointerId]={x:e.clientX,y:e.clientY};pd=0;panDecay=Math.max(panDecay,6)});
 view.addEventListener('pointermove',function(e){
   if(!pts[e.pointerId])return;pts[e.pointerId]={x:e.clientX,y:e.clientY};
+  if($('smoothPan').checked)panDecay=Math.max(panDecay,8);
   var ids=Object.keys(pts);
   if(ids.length===2&&!still){var a=pts[ids[0]],b=pts[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y);if(pd)setZoom(Z*d/pd);pd=d}
 });
@@ -185,7 +353,7 @@ view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
 /* camera */
 function start(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){gate('Trình duyệt hoặc khung xem này không cho mở camera. Hãy mở link bằng Chrome hoặc Safari, hoặc bấm biểu tượng ảnh để chọn ảnh.');return}
-  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:false}).then(function(s){
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:false}).then(function(s){
     stop();stream=s;track=s.getVideoTracks()[0];video.srcObject=s;
     var pp=video.play();if(pp&&pp.catch)pp.catch(function(){});
     still=null;cv.className='';$('gate').hidden=true;say('');
@@ -227,7 +395,7 @@ $('shot').onclick=function(){
   var z=dz(),cw=Math.round(vw/z),ch=Math.round(vh/z),sx=(vw-cw)/2,sy=(vh-ch)/2;
   var best=document.createElement('canvas');best.width=cw;best.height=ch;
   var bx=best.getContext('2d',{willReadFrequently:true});
-  var sm=document.createElement('canvas');sm.width=320;sm.height=Math.round(320*ch/cw);
+  var sm=document.createElement('canvas');sm.width=240;sm.height=Math.round(240*ch/cw);
   var sx2=sm.getContext('2d',{willReadFrequently:true});
   var n=$('as').checked?8:1,i=0,bs=-1;
   $('shot').disabled=true;say(n>1?'Giữ yên máy, đang chụp '+n+' tấm...':'');
@@ -239,7 +407,7 @@ $('shot').onclick=function(){
   (function step(){
     if(n===1){bx.drawImage(video,sx,sy,cw,ch,0,0,cw,ch)}
     else{sx2.drawImage(video,sx,sy,cw,ch,0,0,sm.width,sm.height);var sc=score(sx2.getImageData(0,0,sm.width,sm.height));if(sc>bs){bs=sc;bx.drawImage(video,sx,sy,cw,ch,0,0,cw,ch)}}
-    if(++i<n){setTimeout(step,90)}else{finish()}
+    if(++i<n){setTimeout(step,70)}else{finish()}
   })();
 };
 
@@ -247,11 +415,11 @@ $('shot').onclick=function(){
 $('file').onchange=function(){
   var f=this.files&&this.files[0];if(!f)return;
   var img=new Image();
-  img.onload=function(){stop();still=img;cv.className='fit';$('gate').hidden=true;$('resTxt').hidden=true;$('zt').hidden=true;buildLut();renderStill();say('Mở ⚙ để chỉnh, bấm nút tròn để xem ảnh kết quả.');URL.revokeObjectURL(img.src)};
+  img.onload=function(){stop();still=img;cv.className='fit';$('gate').hidden=true;$('resTxt').hidden=true;$('zt').hidden=true;lightBoxes=[];drawLightOverlay();buildLut();renderStill();say('Mở ⚙ để chỉnh, bấm nút tròn để xem ảnh kết quả.');URL.revokeObjectURL(img.src)};
   img.onerror=function(){say('Không đọc được ảnh này.')};
   img.src=URL.createObjectURL(f);
 };
-function renderStill(){drawSrc(still,still.naturalWidth,still.naturalHeight,1600,1)}
+function renderStill(){drawSrc(still,still.naturalWidth,still.naturalHeight,1600,1,false)}
 $('bPick').onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
 
 start();

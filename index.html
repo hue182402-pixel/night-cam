@@ -29,7 +29,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff;font:1
 .chips{display:flex;justify-content:center;gap:8px;margin-bottom:6px}
 .chips button{border:0;border-radius:99px;min-width:42px;padding:6px 12px;background:rgba(0,0,0,.5);color:#fff;font:inherit;font-weight:700;font-size:.82rem;cursor:pointer}
 .chips button.on{background:#ffd54a;color:#1a1400}
-#zr{width:100%;accent-color:#ffd54a;margin:0 0 4px}
+#zr{display:none}
+#dial{margin:0 -18px 2px;height:132px;touch-action:none}
+#dial svg{width:100%;height:100%;display:block}
 .mode{text-align:center;font-size:.75rem;font-weight:800;letter-spacing:.12em;color:#ffd54a;margin-bottom:8px}
 .row{display:flex;align-items:center;justify-content:space-between}
 #thumb{width:52px;height:52px;border-radius:12px;border:2px solid rgba(255,255,255,.7);background:#222 center/cover;cursor:pointer}
@@ -85,8 +87,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff;font:1
 
 <div class="bottom">
   <div class="chips" id="chips">
-    <button data-z="1" class="on">1x</button><button data-z="2">2x</button><button data-z="5">5x</button><button data-z="12">12x</button>
+    <button data-z="1" class="on">1x</button><button data-z="2">2x</button><button data-z="5">5x</button><button data-z="12">12x</button><button id="bDial">◠ Vòng</button>
   </div>
+  <div id="dial" hidden><svg id="dsv" viewBox="0 0 360 150" preserveAspectRatio="xMidYMax meet"></svg></div>
   <input type="range" id="zr" min="1" max="12" step="0.1" value="1" aria-label="Zoom">
   <div class="mode">ẢNH</div>
   <div class="row">
@@ -99,8 +102,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff;font:1
 <div class="sheet" id="sheet">
   <h2>Cài đặt <button id="bClose">Xong</button></h2>
   <h3>ÁNH SÁNG</h3>
-  <div class="f"><label for="gl">Giảm chói đèn <output id="ogl">75%</output></label><input type="range" id="gl" min="0" max="100" value="75"></div>
-  <div class="f"><label for="hl">Giảm quầng sáng quanh đèn <output id="ohl">60%</output></label><input type="range" id="hl" min="0" max="100" value="60"><small>Trừ phần ánh sáng lan ra xung quanh bóng đèn.</small></div>
+  <div class="f"><label for="gl">Giảm chói đèn <output id="ogl">85%</output></label><input type="range" id="gl" min="0" max="100" value="85"></div>
+  <div class="f"><label for="hl">Giảm quầng sáng quanh đèn <output id="ohl">80%</output></label><input type="range" id="hl" min="0" max="100" value="80"><small>Trừ phần ánh sáng lan ra xung quanh bóng đèn.</small></div>
   <div class="f"><label for="lf">Nâng vùng tối <output id="olf">60%</output></label><input type="range" id="lf" min="0" max="100" value="60"></div>
   <div class="f"><label for="br">Sáng thêm <output id="obr">100%</output></label><input type="range" id="br" min="60" max="180" value="100"></div>
   <div class="f"><label for="ct">Tương phản <output id="oct">105%</output></label><input type="range" id="ct" min="85" max="145" value="105"></div>
@@ -155,11 +158,11 @@ var FS='precision mediump float;varying vec2 uv;uniform sampler2D tc,tp;'+
 'float L=dot(c,W),s=L,h=0.;'+
 'for(int i=0;i<6;i++){float a=float(i)*1.0472+.3;vec2 d=vec2(cos(a),sin(a)*asp);'+
 'float l1=dot(texture2D(tc,b+d*.045).rgb,W),l2=dot(texture2D(tc,b+d*.14).rgb,W);'+
-'s+=l1+l2;h+=max(l1-.8,0.)+max(l2-.8,0.);}'+
+'s+=l1+l2;h+=max(l1-.72,0.)+max(l2-.72,0.);}'+
 's/=13.;h/=12.;'+
 'c=max(c-vec3(h*hal),0.);'+
 'L=dot(c,W);'+
-'float g=clamp(pow(.45/(s+.04),ls),.5,3.5)*gain;'+
+'float g=clamp(pow(.45/(s+.04),ls),.4,4.)*gain;'+
 'vec3 o=c*g;float Lo=L*g+.0001;'+
 'float Lt=Lo<k?Lo:k+(1.-k)*(1.-exp(-(Lo-k)/(1.-k)));'+
 'o*=Lt/Lo;o=pow(clamp(o,0.,1.),vec3(1./gam));o=(o-.5)*ct+.5;'+
@@ -199,15 +202,16 @@ function setU(w,h,live,hp,xs){
   gl.uniform1f(U.sc,stOn?1.07:1);
   gl.uniform1f(U.asp,w/h);
   gl.uniform1f(U.gain,(on('auto')?ag:1)*$('br').value/100);
-  gl.uniform1f(U.ls,0.35+0.4*g1);
-  gl.uniform1f(U.k,0.82-0.37*g1);
+  gl.uniform1f(U.ls,0.35+0.4*g1+0.25*lf);
+  gl.uniform1f(U.k,0.8-0.45*g1);
   gl.uniform1f(U.gam,1+1.1*lf);
   gl.uniform1f(U.ct,$('ct').value/100);
   gl.uniform1f(U.raw,on('raw')?1:0);
-  gl.uniform1f(U.dnS,dnOn*$('dn').value/100);
-  gl.uniform1f(U.tn,dnOn*$('dn').value/100);
+  var dnE=dnOn*Math.min(1,$('dn').value/100*(1+0.5*Math.max(0,(on('auto')?ag:1)-1)));
+  gl.uniform1f(U.dnS,dnE);
+  gl.uniform1f(U.tn,dnE);
   gl.uniform1f(U.shp,Math.min(1.4,$('sh').value/100*0.9+xs));
-  gl.uniform1f(U.hal,$('hl').value/100*1.3);
+  gl.uniform1f(U.hal,$('hl').value/100*1.8);
   gl.uniform1f(U.hasP,hp?1:0);
 }
 function render(){
@@ -308,7 +312,7 @@ setInterval(function(){
     var d=sx2.getImageData(0,0,32,18).data,s=0,n=0,hi=0;
     for(var i=0;i<d.length;i+=4){var L=(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])/255;if(L<0.93){s+=L;n++}else hi++}
     var m=n>20?s/n:0.5,f=hi/(d.length/4);
-    var want=Math.max(0.9,Math.min(2.2,0.42/Math.max(m,0.04)));
+    var want=Math.max(0.9,Math.min(3,0.42/Math.max(m,0.04)));
     if(f>0.04)want=Math.max(0.65,want*(1-Math.min(0.7,(f-0.04)*4)));
     ag+=(want-ag)*0.35;
     if(!(useGL&&glOk))applyVisual();
@@ -321,7 +325,7 @@ function setExp(val){
   val=Math.max(expMin,Math.min(expMax,val));$('e').value=val;$('oe').textContent=val;
   track.applyConstraints({advanced:[{exposureCompensation:val}]}).catch(function(){});
 }
-function glareToExp(){if(hasExp)setExp(-Math.round(($('gl').value/100*1.2)/expStep)*expStep)}
+function glareToExp(){if(hasExp)setExp(-Math.round(($('gl').value/100*2)/expStep)*expStep)}
 $('bTorch').onclick=function(){
   if(!track)return;torchOn=!torchOn;
   track.applyConstraints({advanced:[{torch:torchOn}]}).catch(function(){torchOn=false});
@@ -339,6 +343,7 @@ function setZoom(z){
   if(Z>1.01){zt.hidden=false;zt.textContent='Zoom x'+Z.toFixed(1)+(Z/hw>1.01?' · zoom số, kém nét hơn':'')}else zt.hidden=true;
   var zb=$('zbig');zb.textContent='x'+Z.toFixed(1);zb.className='on';
   clearTimeout(zTimer);zTimer=setTimeout(function(){zb.className=''},600);
+  if(dialOpen)drawDial();
   applyVisual();
 }
 $('zr').oninput=function(){setZoom(this.value)};
@@ -360,6 +365,35 @@ function up(e){
   tap=null;delete pts[e.pointerId];pd=0;
 }
 view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
+
+/* ===== vòng zoom nửa tròn ===== */
+var dialOpen=false,dialTimer=0,dg=null;
+function drawDial(){
+  var t=Math.log(Z)/Math.log(12),K=260,cx=180,cy=175,R=150,o='',a=1.22;
+  o+='<path d="M '+(cx-R*Math.sin(a)).toFixed(1)+' '+(cy-R*Math.cos(a)).toFixed(1)+' A '+R+' '+R+' 0 0 1 '+(cx+R*Math.sin(a)).toFixed(1)+' '+(cy-R*Math.cos(a)).toFixed(1)+'" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.5"/>';
+  for(var z=1;z<=12.001;z+=0.5){
+    var th=(Math.log(z)/Math.log(12)-t)*K;
+    if(Math.abs(th)>70)continue;
+    var rad=th*Math.PI/180,sn=Math.sin(rad),cs=Math.cos(rad);
+    var maj=(z===1||z===2||z===3||z===5||z===8||z===10||z===12),r1=R-(maj?16:8);
+    o+='<line x1="'+(cx+r1*sn).toFixed(1)+'" y1="'+(cy-r1*cs).toFixed(1)+'" x2="'+(cx+R*sn).toFixed(1)+'" y2="'+(cy-R*cs).toFixed(1)+'" stroke="'+(maj?'#fff':'rgba(255,255,255,.55)')+'" stroke-width="'+(maj?2.5:1.5)+'"/>';
+    if(maj){var r2=R-32;o+='<text x="'+(cx+r2*sn).toFixed(1)+'" y="'+(cy-r2*cs+4).toFixed(1)+'" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">'+z+'x</text>'}
+  }
+  o+='<polygon points="170,2 190,2 180,20" fill="#ffd54a"/><text x="180" y="132" fill="#ffd54a" font-size="26" font-weight="800" text-anchor="middle">'+Z.toFixed(1)+'x</text>';
+  $('dsv').innerHTML=o;
+}
+function dialPing(){clearTimeout(dialTimer);dialTimer=setTimeout(closeDial,3500)}
+function openDial(){dialOpen=true;$('dial').hidden=false;$('chips').hidden=true;drawDial();dialPing()}
+function closeDial(){dialOpen=false;$('dial').hidden=true;$('chips').hidden=false}
+$('bDial').onclick=function(){dialOpen?closeDial():openDial()};
+var dsv=$('dsv');
+dsv.addEventListener('pointerdown',function(e){dg={x:e.clientX,t:Math.log(Z)/Math.log(12)};try{dsv.setPointerCapture(e.pointerId)}catch(_){}dialPing()});
+dsv.addEventListener('pointermove',function(e){
+  if(!dg)return;
+  var w=dsv.clientWidth||360,t=Math.max(0,Math.min(1,dg.t-(e.clientX-dg.x)/w*0.53*(360/360)));
+  setZoom(Math.pow(12,t));dialPing();
+});
+dsv.addEventListener('pointerup',function(){dg=null});dsv.addEventListener('pointercancel',function(){dg=null});
 
 /* ===== camera ===== */
 function stopCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()})}stream=null;track=null;ic=null;torchOn=false;$('bTorch').className='ib'}

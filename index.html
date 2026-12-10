@@ -2,142 +2,273 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Camera soi chữ rõ nét — Bản nhẹ</title>
+<title>Camera chống chói - Bản máy yếu v2</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff;font:15px/1.4 system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
 #view{position:fixed;inset:0;overflow:hidden;touch-action:none;background:#000}
-#camView{
-  width:100%;height:100%;
-  object-fit:cover;
-  transform-origin:center center;
-  transform:translate3d(0,0,0) scale(1);
-}
+#camView,#stillImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:center center;backface-visibility:hidden}
+#stillImg{object-fit:contain}
 .top{position:fixed;left:0;right:0;top:0;z-index:4;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px}
-.round{width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:19px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
-.pill{background:rgba(0,0,0,.6);color:#fff;font-size:.78rem;padding:5px 11px;border-radius:99px}
-#msg{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:4;text-align:center;font-size:.82rem;color:#ffd24c;text-shadow:0 1px 6px #000;pointer-events:none}
-.bottom{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:8px 16px calc(env(safe-area-inset-bottom,0px) + 16px);background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.round{width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.58);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.pill{background:rgba(0,0,0,.58);color:#fff;font-size:.78rem;padding:5px 11px;border-radius:99px}
+#zt{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 62px);z-index:4;font-weight:800;font-size:.95rem;background:#ffb400;color:#1a1400;padding:4px 14px;border-radius:99px;white-space:nowrap}
+#zbig{position:fixed;left:0;right:0;top:42%;z-index:4;text-align:center;font-size:3.6rem;font-weight:800;text-shadow:0 2px 12px #000;pointer-events:none;opacity:0;transition:opacity .25s}
+#zbig.on{opacity:1;transition:none}
+#msg{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 108px);z-index:4;text-align:center;font-size:.84rem;text-shadow:0 1px 6px #000;pointer-events:none}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:8px 16px calc(env(safe-area-inset-bottom,0px) + 16px);background:linear-gradient(transparent,rgba(0,0,0,.68))}
+.chips{display:flex;justify-content:center;gap:8px;margin-bottom:8px}
+.chips button{border:0;border-radius:99px;padding:5px 13px;background:rgba(0,0,0,.58);color:#fff;font:inherit;font-weight:700;font-size:.84rem;cursor:pointer}
+.chips button.on{background:#ffb400;color:#1a1400}
 #zr{width:100%;accent-color:#ffb400;margin:0 0 10px}
 .row{display:flex;align-items:center;justify-content:space-between}
-#shot{width:70px;height:70px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.92);box-shadow:inset 0 0 0 3px #000;cursor:pointer}
-#res{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;text-align:center}
+#shot{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.92);box-shadow:inset 0 0 0 3px #000;cursor:pointer}
+#shot:active{transform:scale(.95)}
+#shot[disabled]{opacity:.5}
+label.round input{display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;max-height:65vh;overflow:auto;background:#1a1e24;color:#f3f5f8;border-radius:18px 18px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateY(105%);transition:transform .18s}
+.sheet.open{transform:none}
+.sheet h2{margin:0 0 6px;font-size:1rem;display:flex;justify-content:space-between;align-items:center}
+.sheet h2 button{border:0;background:#323944;color:#fff;border-radius:99px;padding:5px 12px;font:inherit;cursor:pointer}
+.sheet .f{margin-top:11px}
+.sheet label{display:flex;justify-content:space-between;font-size:.88rem}
+.sheet output{color:#aeb6c2}
+.sheet input[type=range]{width:100%;accent-color:#ffb400}
+.sheet .ck{gap:10px;justify-content:flex-start;align-items:center}
+.sheet small{color:#8f98a5;display:block;margin-top:2px}
+#gate,#res{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
+#gate button,#res button{border:0;border-radius:12px;padding:12px 20px;background:#ffb400;color:#1a1400;font:inherit;font-weight:700;cursor:pointer}
 #res img{max-width:100%;max-height:76%;border-radius:10px}
-#res button{border:0;border-radius:12px;padding:12px 22px;background:#ffb400;color:#1a1400;font:inherit;font-weight:700;cursor:pointer}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div id="view"><video id="camView" playsinline autoplay muted></video></div>
+<div id="view">
+  <video id="camView" playsinline autoplay muted></video>
+  <img id="stillImg" alt="" hidden>
+</div>
 
 <div class="top">
-  <button class="round" id="bFocus" aria-label="Lấy nét">🎯</button>
-  <span class="pill" id="fInfo">Focus: --</span>
-  <span class="pill" id="rInfo">--</span>
+  <button class="round" id="bGear" aria-label="Cài đặt">⚙</button>
+  <span class="pill" id="tag">Tự cân sáng</span>
+  <span class="pill" id="resTxt" hidden></span>
 </div>
-<div id="msg"></div>
+<div id="zt" hidden></div>
+<div id="zbig"></div>
+<div id="msg" role="status"></div>
 
 <div class="bottom">
-  <input type="range" id="zr" min="1" max="5" step="0.1" value="1" aria-label="Zoom">
+  <div class="chips" id="chips">
+    <button data-z="1" class="on">1x</button>
+    <button data-z="2">2x</button>
+    <button data-z="5">5x</button>
+    <button data-z="12">12x</button>
+  </div>
+  <input type="range" id="zr" min="1" max="12" step="0.1" value="1" aria-label="Zoom">
   <div class="row">
-    <button class="round" id="bCam" aria-label="Đổi lại camera">⟳</button>
+    <label class="round" id="bPick" aria-label="Chọn ảnh">🖼<input type="file" id="file" accept="image/*"></label>
     <button id="shot" aria-label="Chụp"></button>
-    <button class="round" id="bBright" aria-label="Tăng sáng">☀</button>
+    <button class="round" id="bCam" aria-label="Bật lại camera">⟳</button>
   </div>
 </div>
 
-<div id="res" hidden>
-  <img id="out" alt="Ảnh đã chụp">
-  <button id="rClose">Đóng</button>
+<div class="sheet" id="sheet">
+  <h2>Cài đặt <button id="bClose">Xong</button></h2>
+  <div class="f"><label class="ck"><input type="checkbox" id="auto" checked> Tự cân sáng (khuyên bật)</label><small>Máy tự đo độ sáng và kéo lên, nên không bị tối thui khi giảm chói.</small></div>
+  <div class="f"><label for="gl">Giảm chói đèn <output id="ogl">40%</output></label><input type="range" id="gl" min="0" max="100" value="40"><small>Hạ độ phơi sáng ngay ở cảm biến (nếu máy cho phép) để đèn bớt cháy.</small></div>
+  <div class="f"><label for="br">Sáng thêm <output id="obr">100%</output></label><input type="range" id="br" min="70" max="170" value="100"></div>
+  <div class="f"><label for="ct">Độ rõ nét <output id="oct">108%</output></label><input type="range" id="ct" min="85" max="145" value="108"></div>
+  <div class="f" id="expW" hidden><label for="e">Phơi sáng cảm biến <output id="oe">0</output></label><input type="range" id="e" step="1"></div>
+  <div class="f"><label class="ck"><input type="checkbox" id="as" checked> Chống rung: chụp 6 tấm, giữ tấm nét nhất</label></div>
+  <div class="f"><label class="ck"><input type="checkbox" id="ultraLite" checked> Siêu nhẹ (khung 540p, 24fps)</label></div>
+  <div class="f"><label class="ck"><input type="checkbox" id="raw"> Xem camera gốc (tắt mọi hiệu ứng)</label></div>
+  <div class="f"><label class="ck"><input type="checkbox" id="pauseHidden" checked> Tự nghỉ khi chuyển tab / khóa màn hình</label></div>
 </div>
+
+<div id="gate" hidden><div id="gmsg">Cần cho phép dùng camera.</div><button id="gBtn">Bật camera</button></div>
+<div id="res" hidden><img id="out" alt="Ảnh đã chụp"><div id="rinfo" style="font-size:.85rem;color:#c8ced5"></div><button id="rClose">Đóng</button></div>
 
 <script>
 (function(){
 var $=function(id){return document.getElementById(id)};
-var v=$('camView'),stream=null,track=null,Z=1,bright=1.2;
+var v=$('camView'),im=$('stillImg'),stream=null,track=null,still=false;
+var Z=1,hw=1,hwMax=1,zTimer=0,ag=1,expMin=0,expMax=0,expStep=1,hasExp=false;
 
-function setViewStyle(){
-  v.style.transform='translate3d(0,0,0) scale('+Z+')';
-  v.style.filter='brightness('+bright.toFixed(2)+') contrast(1.06)';
-}
-
-async function applyFocus(){
-  if(!track||!track.getCapabilities)return;
-  var cap=track.getCapabilities();
-  var modes=cap.focusMode||[];
-  var chosen=modes.includes('continuous')?'continuous':(modes.includes('single-shot')?'single-shot':null);
-  $('fInfo').textContent='Focus: '+(chosen||'mặc định máy');
-  if(chosen){
-    try{
-      await track.applyConstraints({advanced:[{focusMode:chosen}]});
-    }catch(_){}
+function el(){return still?im:v}
+function applyVisual(){
+  var t=el();
+  if($('raw').checked){t.style.filter='none'}
+  else{
+    var br=$('br').value/100,gl=$('gl').value/100,ct=$('ct').value/100;
+    var g=$('auto').checked?ag:1;
+    var bright=Math.max(0.6,g*br*(1-0.08*gl));
+    var contrast=Math.max(0.85,ct);
+    t.style.filter='brightness('+bright.toFixed(2)+') contrast('+contrast.toFixed(2)+')';
   }
+  var cssZ=still?1:Z/hw;
+  t.style.transform='translate3d(0,0,0) scale('+cssZ.toFixed(3)+')';
 }
 
-async function start(){
-  if(stream){stream.getTracks().forEach(function(t){t.stop()})}
+/* đo sáng nhẹ: ảnh 32x18, 2 lần/giây */
+var sc=document.createElement('canvas');sc.width=32;sc.height=18;
+var sx=sc.getContext('2d',{willReadFrequently:true});
+function measure(){
+  if(document.hidden||!$('auto').checked||$('raw').checked)return;
+  var t=el();
+  if(!still&&(!v.videoWidth||v.readyState<2))return;
   try{
-    stream=await navigator.mediaDevices.getUserMedia({
-      audio:false,
-      video:{
-        facingMode:{ideal:'environment'},
-        width:{ideal:1280,max:1280},
-        height:{ideal:720,max:720},
-        frameRate:{ideal:30,max:30}
-      }
-    });
-    track=stream.getVideoTracks()[0];
-    v.srcObject=stream;
-    await v.play().catch(function(){});
-    await applyFocus();
-    setTimeout(function(){
-      var s=track.getSettings?track.getSettings():{};
-      $('rInfo').textContent=(s.width||v.videoWidth||'?')+'x'+(s.height||v.videoHeight||'?');
-      if((s.width||v.videoWidth||0)<900){
-        $('msg').textContent='Máy đang trả luồng độ phân giải thấp nên chữ dễ mờ.';
-      }else{
-        $('msg').textContent='';
-      }
-    },800);
-  }catch(e){
-    $('msg').textContent='Không mở được camera: '+(e&&e.name?e.name:'lỗi');
-  }
+    sx.filter='none';sx.drawImage(t,0,0,32,18);
+    var d=sx.getImageData(0,0,32,18).data,s=0,n=0;
+    for(var i=0;i<d.length;i+=4){var L=(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])/255;if(L<0.93){s+=L;n++}}
+    var m=n>20?s/n:0.5;
+    var want=Math.max(0.9,Math.min(2.4,0.42/Math.max(m,0.04)));
+    ag+=(want-ag)*0.35;
+    applyVisual();
+  }catch(e){}
+}
+setInterval(measure,450);
+
+/* phơi sáng cảm biến */
+function setExp(val){
+  if(!hasExp||!track)return;
+  val=Math.max(expMin,Math.min(expMax,val));
+  $('e').value=val;$('oe').textContent=val;
+  track.applyConstraints({advanced:[{exposureCompensation:val}]}).catch(function(){});
+}
+function glareToExp(){
+  if(!hasExp)return;
+  var gl=$('gl').value/100,val=-Math.round((gl*1.5)/expStep)*expStep;
+  setExp(val);
 }
 
-$('bFocus').onclick=function(){
-  applyFocus();
-  $('msg').textContent='Đang lấy nét lại...';
-  setTimeout(function(){$('msg').textContent=''},900);
-};
+/* zoom */
+function setZoom(z){
+  Z=Math.max(1,Math.min(12,Number(z)||1));
+  if(track&&hwMax>1){hw=Math.min(Z,hwMax);track.applyConstraints({advanced:[{zoom:hw}]}).catch(function(){})}else hw=1;
+  $('zr').value=Z;
+  var ch=$('chips').children;
+  for(var i=0;i<ch.length;i++)ch[i].className=Math.abs(+ch[i].dataset.z-Z)<0.05?'on':'';
+  var zt=$('zt');
+  if(Z>1.01){zt.hidden=false;zt.textContent='Zoom x'+Z.toFixed(1)+(Z/hw>1.01?' · zoom số, kém nét hơn':'')}
+  else zt.hidden=true;
+  var zb=$('zbig');zb.textContent='x'+Z.toFixed(1);zb.className='on';
+  clearTimeout(zTimer);zTimer=setTimeout(function(){zb.className=''},600);
+  applyVisual();
+}
+$('zr').oninput=function(){setZoom(this.value)};
+$('chips').onclick=function(e){var z=e.target.dataset&&e.target.dataset.z;if(z)setZoom(+z)};
+var pts={},pd=0,view=$('view');
+view.addEventListener('pointerdown',function(e){pts[e.pointerId]={x:e.clientX,y:e.clientY};pd=0});
+view.addEventListener('pointermove',function(e){
+  if(!pts[e.pointerId])return;pts[e.pointerId]={x:e.clientX,y:e.clientY};
+  var ids=Object.keys(pts);
+  if(ids.length===2&&!still){var a=pts[ids[0]],b=pts[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y);if(pd)setZoom(Z*d/pd);pd=d}
+});
+function up(e){delete pts[e.pointerId];pd=0}
+view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
 
-$('zr').oninput=function(){Z=+this.value||1;setViewStyle()};
-$('bBright').onclick=function(){
-  bright=bright>=1.5?1.0:+(bright+0.25).toFixed(2);
-  setViewStyle();
-  $('msg').textContent='Sáng: '+Math.round(bright*100)+'%';
-  setTimeout(function(){$('msg').textContent=''},900);
-};
+/* camera */
+function stopCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()})}stream=null;track=null}
+function startCam(){
+  still=false;im.hidden=true;v.hidden=false;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    $('gmsg').textContent='Hãy mở link bằng Chrome để dùng camera.';$('gate').hidden=false;return}
+  var lite=$('ultraLite').checked;
+  navigator.mediaDevices.getUserMedia({audio:false,video:{
+    facingMode:{ideal:'environment'},
+    width:{ideal:lite?960:1280,max:1280},height:{ideal:lite?540:720,max:720},
+    frameRate:{ideal:lite?24:30,max:30}}}).then(function(s){
+    stopCam();stream=s;track=s.getVideoTracks()[0];v.srcObject=s;v.play().catch(function(){});
+    $('gate').hidden=true;$('msg').textContent='';
+    hwMax=1;hasExp=false;
+    try{
+      var cap=track.getCapabilities&&track.getCapabilities();
+      if(cap&&cap.zoom)hwMax=cap.zoom.max||1;
+      if(cap&&cap.exposureCompensation){
+        var ec=cap.exposureCompensation,e=$('e');
+        hasExp=true;expMin=ec.min;expMax=ec.max;expStep=ec.step||1;
+        e.min=ec.min;e.max=ec.max;e.step=expStep;$('expW').hidden=false;
+        glareToExp();
+      }
+      if(cap&&cap.exposureMode&&cap.exposureMode.indexOf('continuous')>-1){track.applyConstraints({advanced:[{exposureMode:'continuous'}]}).catch(function(){})}
+    }catch(_){}
+    ag=1;setZoom(1);$('zbig').className='';
+    setTimeout(function(){if(v.videoWidth){var t=$('resTxt');t.textContent=v.videoWidth+'x'+v.videoHeight;t.hidden=false}},900);
+  }).catch(function(err){
+    $('gmsg').textContent='Không mở được camera ('+(err&&err.name?err.name:'lỗi')+'). Kiểm tra quyền Camera trên Chrome.';
+    $('gate').hidden=false;
+  });
+}
+document.addEventListener('visibilitychange',function(){
+  if(!$('pauseHidden').checked||still)return;
+  if(document.hidden){stopCam()}else if(!stream){startCam()}
+});
+$('gBtn').onclick=startCam;$('bCam').onclick=startCam;
+$('ultraLite').onchange=function(){if(!still)startCam()};
 
-$('bCam').onclick=start;
+/* cài đặt */
+$('bGear').onclick=function(){$('sheet').classList.toggle('open')};
+$('bClose').onclick=function(){$('sheet').classList.remove('open')};
+$('e').oninput=function(){setExp(+this.value)};
+$('gl').oninput=function(){$('ogl').textContent=this.value+'%';glareToExp();applyVisual()};
+$('br').oninput=function(){$('obr').textContent=this.value+'%';applyVisual()};
+$('ct').oninput=function(){$('oct').textContent=this.value+'%';applyVisual()};
+$('auto').onchange=function(){ag=1;applyVisual()};
+$('raw').onchange=function(){$('tag').textContent=this.checked?'Camera gốc':'Tự cân sáng';applyVisual()};
 
+/* chụp: 6 tấm, giữ tấm nét nhất */
+function score(d,w,h){
+  var g=new Float32Array(w*h);
+  for(var i=0,j=0;i<d.length;i+=4,j++)g[j]=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+  var s=0,s2=0,c=0;
+  for(var y=1;y<h-1;y++)for(var x=1;x<w-1;x++){var p=y*w+x,l=4*g[p]-g[p-1]-g[p+1]-g[p-w]-g[p+w];s+=l;s2+=l*l;c++}
+  var m=s/c;return s2/c-m*m;
+}
 $('shot').onclick=function(){
-  if(!v.videoWidth||!v.videoHeight)return;
-  var c=document.createElement('canvas');
-  var w=v.videoWidth,h=v.videoHeight;
-  c.width=w;c.height=h;
-  var x=c.getContext('2d');
-  var cw=w/Z,ch=h/Z,sx=(w-cw)/2,sy=(h-ch)/2;
-  x.filter='brightness('+bright.toFixed(2)+') contrast(1.06)';
-  x.drawImage(v,sx,sy,cw,ch,0,0,w,h);
-  $('out').src=c.toDataURL('image/jpeg',0.92);
-  $('res').hidden=false;
+  var t=el(),w=still?im.naturalWidth:v.videoWidth,h=still?im.naturalHeight:v.videoHeight;
+  if(!w||!h){$('msg').textContent='Chưa có khung hình để chụp.';return}
+  var z=still?1:Math.max(1,Z/hw),cw=w/z,ch=h/z,sx0=(w-cw)/2,sy0=(h-ch)/2;
+  var outW=Math.min(Math.round(cw),1280),outH=Math.round(outW*ch/cw);
+  var best=document.createElement('canvas');best.width=outW;best.height=outH;
+  var bx=best.getContext('2d');
+  var sm=document.createElement('canvas');sm.width=160;sm.height=Math.round(160*ch/cw);
+  var sm2=sm.getContext('2d',{willReadFrequently:true});
+  var n=(!still&&$('as').checked)?6:1,i=0,bs=-1;
+  $('shot').disabled=true;if(n>1)$('msg').textContent='Giữ yên máy...';
+  function filt(){
+    if($('raw').checked)return 'none';
+    var br=$('br').value/100,gl=$('gl').value/100,ct=$('ct').value/100,g=$('auto').checked?ag:1;
+    return 'brightness('+Math.max(0.6,g*br*(1-0.08*gl)).toFixed(2)+') contrast('+Math.max(0.85,ct).toFixed(2)+')';
+  }
+  function done(){
+    $('out').src=best.toDataURL('image/jpeg',0.9);
+    $('rinfo').textContent=outW+'x'+outH+' · nhấn giữ ảnh để lưu';
+    $('res').hidden=false;$('shot').disabled=false;$('msg').textContent='';
+  }
+  (function step(){
+    if(n===1){bx.filter=filt();bx.drawImage(t,sx0,sy0,cw,ch,0,0,outW,outH)}
+    else{
+      sm2.drawImage(t,sx0,sy0,cw,ch,0,0,sm.width,sm.height);
+      var d=sm2.getImageData(0,0,sm.width,sm.height).data,s=score(d,sm.width,sm.height);
+      if(s>bs){bs=s;bx.filter=filt();bx.drawImage(t,sx0,sy0,cw,ch,0,0,outW,outH)}
+    }
+    if(++i<n){setTimeout(step,80)}else{done()}
+  })();
 };
-
 $('rClose').onclick=function(){$('res').hidden=true};
 
-setViewStyle();
-start();
+/* chọn ảnh có sẵn */
+$('file').onchange=function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  stopCam();still=true;v.hidden=true;im.hidden=false;
+  $('gate').hidden=true;$('resTxt').hidden=true;$('zt').hidden=true;
+  im.onload=function(){ag=1;applyVisual();$('msg').textContent='Đang xem ảnh có sẵn. Bấm ⟳ để quay lại camera.'};
+  im.src=URL.createObjectURL(f);
+};
+
+applyVisual();
+startCam();
 })();
 </script>
 </body>

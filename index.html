@@ -110,11 +110,12 @@ html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff;font:1
   <div class="f"><label class="ck"><input type="checkbox" id="auto" checked> Tự cân sáng</label></div>
   <div class="f" id="expW" hidden><label for="e">Phơi sáng cảm biến <output id="oe">0</output></label><input type="range" id="e" step="1"><small>Kéo về số âm nếu đèn vẫn cháy trắng.</small></div>
   <h3>CHẤT LƯỢNG</h3>
-  <div class="f"><label for="dn">Khử nhiễu <output id="odn">60%</output></label><input type="range" id="dn" min="0" max="100" value="60"><small>Làm mịn hạt, trộn thêm khung hình trước ở vùng đứng yên.</small></div>
+  <div class="f"><label for="dn">Khử nhiễu <output id="odn">75%</output></label><input type="range" id="dn" min="0" max="100" value="75"><small>Làm mịn hạt, trộn thêm khung hình trước ở vùng đứng yên.</small></div>
   <div class="f"><label for="sh">Làm nét <output id="osh">30%</output></label><input type="range" id="sh" min="0" max="100" value="30"></div>
   <div class="f"><label class="ck"><input type="checkbox" id="stab" checked> Chống rung màn hình (cắt nhẹ mép hình)</label></div>
   <div class="f"><label class="ck"><input type="checkbox" id="as" checked> Khi chụp: lấy 6 tấm, giữ tấm nét nhất</label></div>
   <h3>KHÁC</h3>
+  <div class="f"><label class="ck"><input type="checkbox" id="autorot" checked> Tự xoay hình và ảnh theo cách cầm máy (kể cả khi khóa xoay màn hình)</label></div>
   <div class="f"><label class="ck"><input type="checkbox" id="hq" checked> Chụp siêu nét (độ phân giải cao của camera, chậm 1-2 giây)</label></div>
   <div class="f"><label class="ck"><input type="checkbox" id="steady" checked> Chờ tay đứng yên rồi mới chụp</label></div>
   <div class="f"><label class="ck"><input type="checkbox" id="mirror" checked> Lật gương ảnh selfie</label></div>
@@ -136,7 +137,7 @@ var v=$('camView'),im=$('stillImg'),glc=$('glc'),view=$('view');
 var stream=null,track=null,still=false,stillCv=null,facing='environment',torchOn=false;
 var Z=1,hw=1,hwMax=1,zTimer=0,ag=1,expMin=0,expMax=0,expStep=1,hasExp=false;
 var gl=null,texs=[],idx=0,U={},glOk=false,useGL=false,lastT=-1,hasPrev=false,lastPhoto='';
-var ic=null,ratio='43',mot=0,shooting=false;
+var ic=null,ratio='43',mot=0,shooting=false,devA=0,rotDeg=0;
 
 /* ===== WebGL: khử nhiễu + HDR cục bộ + trừ quầng sáng + làm nét ===== */
 var VS='attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
@@ -148,13 +149,18 @@ var FS='precision mediump float;varying vec2 uv;uniform sampler2D tc,tp;'+
 'if(raw>.5){gl_FragColor=vec4(c0,1.);return;}'+
 'vec2 dx=vec2(px.x*1.5,0.),dy=vec2(0.,px.y*1.5);'+
 'vec3 n1=texture2D(tc,b+dx).rgb,n2=texture2D(tc,b-dx).rgb,n3=texture2D(tc,b+dy).rgb,n4=texture2D(tc,b-dy).rgb;'+
-'float sg=.03+.16*dnS,i2=1./(sg*sg);'+
+'float sg=.03+.2*dnS,i2=1./(sg*sg);'+
 'vec3 d1=n1-c0,d2=n2-c0,d3=n3-c0,d4=n4-c0;'+
 'float w1=exp(-dot(d1,d1)*i2),w2=exp(-dot(d2,d2)*i2),w3=exp(-dot(d3,d3)*i2),w4=exp(-dot(d4,d4)*i2);'+
 'vec3 c=(c0+n1*w1+n2*w2+n3*w3+n4*w4)/(1.+w1+w2+w3+w4);'+
 'c=mix(c0,c,min(1.,dnS*1.5));'+
+'vec2 ex=vec2(px.x*3.5,0.),ey=vec2(0.,px.y*3.5);'+
+'vec3 m1=texture2D(tc,b+ex).rgb,m2=texture2D(tc,b-ex).rgb,m3=texture2D(tc,b+ey).rgb,m4=texture2D(tc,b-ey).rgb;'+
+'float Lc=dot(c,W);'+
+'vec3 ca=((n1-dot(n1,W))+(n2-dot(n2,W))+(n3-dot(n3,W))+(n4-dot(n4,W))+(m1-dot(m1,W))+(m2-dot(m2,W))+(m3-dot(m3,W))+(m4-dot(m4,W)))*.125;'+
+'c=Lc+mix(c-Lc,ca,min(1.,dnS*1.2));'+
 'c+=shp*(c0-(n1+n2+n3+n4)*.25);'+
-'if(hasP>.5){vec3 p=texture2D(tp,(uv-.5)/sc+.5+op).rgb;vec3 e=c0-p;float wt=exp(-dot(e,e)/.006);c=mix(c,p,wt*.5*tn);}'+
+'if(hasP>.5){vec3 p=texture2D(tp,(uv-.5)/sc+.5+op).rgb;vec3 e=c0-p;float wt=exp(-dot(e,e)/(.006+.03*dnS));c=mix(c,p,wt*.65*tn);}'+
 'float L=dot(c,W),s=L,h=0.;'+
 'for(int i=0;i<6;i++){float a=float(i)*1.0472+.3;vec2 d=vec2(cos(a),sin(a)*asp);'+
 'float l1=dot(texture2D(tc,b+d*.045).rgb,W),l2=dot(texture2D(tc,b+d*.14).rgb,W);'+
@@ -196,7 +202,7 @@ function sourceEl(){return still?stillCv:v}
 function on(id){return $(id).checked}
 function setU(w,h,live,hp,xs){
   var g1=$('gl').value/100,lf=$('lf').value/100,dnOn=on('qDn')?1:0,stOn=(live&&on('stab'))?1:0;
-  gl.uniform2f(U.px,1/w,1/h);
+  var kx=Math.max(1,w/960);gl.uniform2f(U.px,kx/w,kx/h);
   gl.uniform2f(U.oc,stOn?offC[0]:0,stOn?offC[1]:0);
   gl.uniform2f(U.op,stOn?offP[0]:0,stOn?offP[1]:0);
   gl.uniform1f(U.sc,stOn?1.07:1);
@@ -296,7 +302,10 @@ function cssFilter(){
 function applyVisual(){
   var t=vis();v.style.filter='none';im.style.filter='none';
   if(!(useGL&&glOk))t.style.filter=cssFilter();
-  t.style.transform='translate3d(0,0,0) scale('+(still?1:Z/hw).toFixed(3)+')'+((!still&&facing==='user'&&on('mirror'))?' scaleX(-1)':'');
+  var rot=(!still&&on('autorot'))?rotDeg:0,sw=Math.abs(rot)===90,W=view.clientWidth,H=view.clientHeight;
+  if(sw){t.style.left='50%';t.style.top='50%';t.style.right='auto';t.style.bottom='auto';t.style.width=H+'px';t.style.height=W+'px';t.style.margin=(-W/2)+'px 0 0 '+(-H/2)+'px';t.style.objectFit='contain'}
+  else{t.style.left='0';t.style.top='0';t.style.right='0';t.style.bottom='0';t.style.width='100%';t.style.height='100%';t.style.margin='0';t.style.objectFit=''}
+  t.style.transform=((!still&&facing==='user'&&on('mirror'))?'scaleX(-1) ':'')+'translate3d(0,0,0) rotate('+rot+'deg) scale('+(still?1:Z/hw).toFixed(3)+')';
   if(still)render();
 }
 function say(t){$('msg').textContent=t||''}
@@ -450,6 +459,26 @@ $('e').oninput=function(){setExp(+this.value)};
 $('auto').onchange=function(){ag=1;applyVisual()};
 $('raw').onchange=updateMode;$('useGpu').onchange=updateMode;$('gridOn').onchange=updateMode;
 
+/* ===== tự xoay theo cách cầm máy (gia tốc kế) ===== */
+function nrm(d){d=((d%360)+360)%360;return d>180?d-360:d}
+function layoutAngle(){var a=(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(window.orientation||0);return nrm(a)}
+function updateRot(){rotDeg=-nrm(devA-layoutAngle());applyVisual()}
+window.addEventListener('devicemotion',function(e){
+  var g=e.accelerationIncludingGravity;if(!g||g.x==null||g.y==null)return;
+  var ax=g.x,ay=g.y;if(/iPhone|iPad/.test(navigator.userAgent)){ax=-ax;ay=-ay}
+  if(Math.hypot(ax,ay)<4)return;
+  var th=Math.atan2(ax,ay)*180/Math.PI;
+  if(Math.abs(nrm(th-devA))>55){devA=nrm(Math.round(th/90)*90);updateRot()}
+});
+window.addEventListener('resize',updateRot);
+if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',updateRot);
+function rotCanvas(c){
+  var r=(!still&&on('autorot'))?rotDeg:0;if(!r)return c;
+  var sw=Math.abs(r)===90,o=document.createElement('canvas');o.width=sw?c.height:c.width;o.height=sw?c.width:c.height;
+  var x=o.getContext('2d');x.translate(o.width/2,o.height/2);x.rotate(r*Math.PI/180);x.drawImage(c,-c.width/2,-c.height/2);return o;
+}
+function finalize(c){return mirrorIf(rotCanvas(c))}
+
 /* ===== chụp: 6 tấm, giữ tấm nét nhất ===== */
 function score(d,w,h){
   var g=new Float32Array(w*h);
@@ -473,7 +502,7 @@ function shootVideo(){
   $('shot').disabled=true;if(n>1)say('Giữ yên máy...');
   function paint(){bx.filter=gpu?'none':cssFilter();bx.drawImage(t,sx0,sy0,cw,ch,0,0,outW,outH)}
   function done(){
-    lastPhoto=mirrorIf(best).toDataURL('image/jpeg',0.92);
+    lastPhoto=finalize(best).toDataURL('image/jpeg',0.92);
     $('out').src=lastPhoto;$('thumb').style.backgroundImage='url('+lastPhoto+')';
     $('rinfo').textContent=outW+'x'+outH+' · nhấn giữ ảnh để lưu';
     $('res').hidden=false;$('shot').disabled=false;say('');
@@ -510,7 +539,7 @@ function finishHi(img){
   var c=document.createElement('canvas');c.width=ow;c.height=oh;c.getContext('2d').drawImage(img,sx0,sy0,cw,ch,0,0,ow,oh);
   URL.revokeObjectURL(img.src);
   var out=gradeCanvas(c,Math.min(0.6,(z-1)*0.12));
-  lastPhoto=mirrorIf(out).toDataURL('image/jpeg',0.95);
+  lastPhoto=finalize(out).toDataURL('image/jpeg',0.95);
   $('out').src=lastPhoto;$('thumb').style.backgroundImage='url('+lastPhoto+')';
   $('rinfo').textContent=ow+'x'+oh+' · siêu nét · nhấn giữ ảnh để lưu';
   $('res').hidden=false;$('shot').disabled=false;shooting=false;say('');

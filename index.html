@@ -21,10 +21,10 @@ html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff;font:1
 .tp{border:0;border-radius:99px;padding:7px 12px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
 .tp.on{background:#ffd54a;color:#1a1400}
 .pill{background:rgba(0,0,0,.5);font-size:.74rem;padding:4px 10px;border-radius:99px}
-#zt{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 62px);z-index:4;font-weight:800;font-size:.9rem;background:#ffd54a;color:#1a1400;padding:4px 14px;border-radius:99px;white-space:nowrap}
+#zt{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 104px);z-index:4;font-weight:800;font-size:.9rem;background:#ffd54a;color:#1a1400;padding:4px 14px;border-radius:99px;white-space:nowrap}
 #zbig{position:fixed;left:0;right:0;top:42%;z-index:4;text-align:center;font-size:3.6rem;font-weight:800;text-shadow:0 2px 12px #000;pointer-events:none;opacity:0;transition:opacity .25s}
 #zbig.on{opacity:1;transition:none}
-#msg{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 104px);z-index:4;text-align:center;font-size:.82rem;text-shadow:0 1px 6px #000;pointer-events:none}
+#msg{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 142px);z-index:4;text-align:center;font-size:.82rem;text-shadow:0 1px 6px #000;pointer-events:none}
 .bottom{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:8px 18px calc(env(safe-area-inset-bottom,0px) + 14px);background:linear-gradient(transparent,rgba(0,0,0,.7))}
 .chips{display:flex;justify-content:center;gap:8px;margin-bottom:6px}
 .chips button{border:0;border-radius:99px;min-width:42px;padding:6px 12px;background:rgba(0,0,0,.5);color:#fff;font:inherit;font-weight:700;font-size:.82rem;cursor:pointer}
@@ -51,6 +51,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff;font:1
 #gate,#res{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
 #gate button,#res button{border:0;border-radius:12px;padding:12px 20px;background:#ffd54a;color:#1a1400;font:inherit;font-weight:700;cursor:pointer}
 #res img{max-width:100%;max-height:76%;border-radius:10px;user-select:auto;-webkit-touch-callout:default}
+#view.r43 #camView,#view.r43 #glc{object-fit:contain}
+.trow2{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.trow2 .tp{padding:5px 11px;font-size:.74rem}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -74,6 +77,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff;font:1
     </div>
     <span class="pill" id="resTxt">...</span>
   </div>
+  <div class="trow2"><button class="tp on" id="rat43">4:3 rộng</button><button class="tp" id="rat169">Toàn màn hình</button><button class="tp" id="bFull">⛶</button></div>
 </div>
 <div id="zt" hidden></div>
 <div id="zbig"></div>
@@ -88,7 +92,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff;font:1
   <div class="row">
     <button id="thumb" aria-label="Ảnh vừa chụp"></button>
     <button id="shot" aria-label="Chụp"></button>
-    <button class="ib" id="bCam" aria-label="Đổi camera" style="width:52px;height:52px;font-size:22px">🔄</button>
+    <button class="ib" id="bCam" aria-label="Đổi camera" style="width:52px;height:52px;font-size:22px">🤳</button>
   </div>
 </div>
 
@@ -108,6 +112,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:#000;color:#fff;font:1
   <div class="f"><label class="ck"><input type="checkbox" id="stab" checked> Chống rung màn hình (cắt nhẹ mép hình)</label></div>
   <div class="f"><label class="ck"><input type="checkbox" id="as" checked> Khi chụp: lấy 6 tấm, giữ tấm nét nhất</label></div>
   <h3>KHÁC</h3>
+  <div class="f"><label class="ck"><input type="checkbox" id="hq" checked> Chụp siêu nét (độ phân giải cao của camera, chậm 1-2 giây)</label></div>
+  <div class="f"><label class="ck"><input type="checkbox" id="steady" checked> Chờ tay đứng yên rồi mới chụp</label></div>
+  <div class="f"><label class="ck"><input type="checkbox" id="mirror" checked> Lật gương ảnh selfie</label></div>
   <div class="f"><label class="ck"><input type="checkbox" id="useGpu" checked> Dùng GPU (tắt nếu hình lỗi)</label></div>
   <div class="f"><label class="ck"><input type="checkbox" id="ultraLite" checked> Siêu nhẹ (540p, 24fps)</label></div>
   <div class="f"><label class="ck"><input type="checkbox" id="gridOn"> Hiện lưới</label></div>
@@ -126,6 +133,7 @@ var v=$('camView'),im=$('stillImg'),glc=$('glc'),view=$('view');
 var stream=null,track=null,still=false,stillCv=null,facing='environment',torchOn=false;
 var Z=1,hw=1,hwMax=1,zTimer=0,ag=1,expMin=0,expMax=0,expStep=1,hasExp=false;
 var gl=null,texs=[],idx=0,U={},glOk=false,useGL=false,lastT=-1,hasPrev=false,lastPhoto='';
+var ic=null,ratio='43',mot=0,shooting=false;
 
 /* ===== WebGL: khử nhiễu + HDR cục bộ + trừ quầng sáng + làm nét ===== */
 var VS='attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
@@ -183,6 +191,25 @@ function initGL(){
 }
 function sourceEl(){return still?stillCv:v}
 function on(id){return $(id).checked}
+function setU(w,h,live,hp,xs){
+  var g1=$('gl').value/100,lf=$('lf').value/100,dnOn=on('qDn')?1:0,stOn=(live&&on('stab'))?1:0;
+  gl.uniform2f(U.px,1/w,1/h);
+  gl.uniform2f(U.oc,stOn?offC[0]:0,stOn?offC[1]:0);
+  gl.uniform2f(U.op,stOn?offP[0]:0,stOn?offP[1]:0);
+  gl.uniform1f(U.sc,stOn?1.07:1);
+  gl.uniform1f(U.asp,w/h);
+  gl.uniform1f(U.gain,(on('auto')?ag:1)*$('br').value/100);
+  gl.uniform1f(U.ls,0.35+0.4*g1);
+  gl.uniform1f(U.k,0.82-0.37*g1);
+  gl.uniform1f(U.gam,1+1.1*lf);
+  gl.uniform1f(U.ct,$('ct').value/100);
+  gl.uniform1f(U.raw,on('raw')?1:0);
+  gl.uniform1f(U.dnS,dnOn*$('dn').value/100);
+  gl.uniform1f(U.tn,dnOn*$('dn').value/100);
+  gl.uniform1f(U.shp,Math.min(1.4,$('sh').value/100*0.9+xs));
+  gl.uniform1f(U.hal,$('hl').value/100*1.3);
+  gl.uniform1f(U.hasP,hp?1:0);
+}
 function render(){
   if(!useGL||!glOk)return;
   var w=still?stillCv.width:v.videoWidth,h=still?stillCv.height:v.videoHeight;
@@ -194,23 +221,7 @@ function render(){
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,sourceEl());
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texs[1-idx]);
     gl.activeTexture(gl.TEXTURE0);
-    var g1=$('gl').value/100,lf=$('lf').value/100,dnOn=on('qDn')?1:0,stOn=(!still&&on('stab'))?1:0;
-    gl.uniform2f(U.px,1/w,1/h);
-    gl.uniform2f(U.oc,stOn?offC[0]:0,stOn?offC[1]:0);
-    gl.uniform2f(U.op,stOn?offP[0]:0,stOn?offP[1]:0);
-    gl.uniform1f(U.sc,stOn?1.07:1);
-    gl.uniform1f(U.asp,w/h);
-    gl.uniform1f(U.gain,(on('auto')?ag:1)*$('br').value/100);
-    gl.uniform1f(U.ls,0.35+0.4*g1);
-    gl.uniform1f(U.k,0.82-0.37*g1);
-    gl.uniform1f(U.gam,1+1.1*lf);
-    gl.uniform1f(U.ct,$('ct').value/100);
-    gl.uniform1f(U.raw,on('raw')?1:0);
-    gl.uniform1f(U.dnS,dnOn*$('dn').value/100);
-    gl.uniform1f(U.tn,dnOn*$('dn').value/100);
-    gl.uniform1f(U.shp,$('sh').value/100*0.9);
-    gl.uniform1f(U.hal,$('hl').value/100*1.3);
-    gl.uniform1f(U.hasP,(!still&&hasPrev)?1:0);
+    setU(w,h,!still,!still&&hasPrev,0);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     if(!still){idx=1-idx;hasPrev=true;offP=[offC[0],offC[1]]}
   }catch(e){glOk=false;$('useGpu').checked=false;updateMode();say('GPU lỗi, đã chuyển sang chế độ nhẹ.')}
@@ -242,7 +253,7 @@ function stabilize(){
   if(pg){
     var best=1e12,bx=0,by=0,S=[];
     for(var dy=-4;dy<=4;dy++)for(var dx=-4;dx<=4;dx++){var s=sad(g,pg,dx,dy);S[(dy+4)*9+dx+4]=s;if(s<best){best=s;bx=dx;by=dy}}
-    Px+=-(bx+sub(S,bx,by,0));Py+=-(by+sub(S,bx,by,1));
+    var ax=-(bx+sub(S,bx,by,0)),ay=-(by+sub(S,bx,by,1));Px+=ax;Py+=ay;mot=mot*0.7+0.3*Math.hypot(ax,ay);
   }
   pg=g;
   Sx+=(Px-Sx)*0.1;Sy+=(Py-Sy)*0.1;
@@ -265,7 +276,7 @@ function loop(){
 /* ===== hiển thị ===== */
 function vis(){return useGL&&glOk?glc:(still?im:v)}
 function updateMode(){
-  useGL=on('useGpu')&&glOk;
+  useGL=on('useGpu')&&glOk;view.className='r'+ratio;$('rat43').className='tp'+(ratio==='43'?' on':'');$('rat169').className='tp'+(ratio==='169'?' on':'');
   glc.hidden=!useGL;glc.className=still?'fit':'';
   if(useGL){v.hidden=false;v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';im.hidden=true}
   else{v.style.cssText='';v.hidden=still;im.hidden=!still}
@@ -281,7 +292,7 @@ function cssFilter(){
 function applyVisual(){
   var t=vis();v.style.filter='none';im.style.filter='none';
   if(!(useGL&&glOk))t.style.filter=cssFilter();
-  t.style.transform='translate3d(0,0,0) scale('+(still?1:Z/hw).toFixed(3)+')';
+  t.style.transform='translate3d(0,0,0) scale('+(still?1:Z/hw).toFixed(3)+')'+((!still&&facing==='user'&&on('mirror'))?' scaleX(-1)':'');
   if(still)render();
 }
 function say(t){$('msg').textContent=t||''}
@@ -351,14 +362,14 @@ function up(e){
 view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
 
 /* ===== camera ===== */
-function stopCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()})}stream=null;track=null;torchOn=false;$('bTorch').className='ib'}
+function stopCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()})}stream=null;track=null;ic=null;torchOn=false;$('bTorch').className='ib'}
 function startCam(){
   still=false;updateMode();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('gmsg').textContent='Hãy mở link bằng Chrome để dùng camera.';$('gate').hidden=false;return}
-  var lite=on('ultraLite');
+  var lite=on('ultraLite'),vw=lite?960:1280,vh=ratio==='43'?(lite?720:960):(lite?540:720);
   navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},
-    width:{ideal:lite?960:1280,max:1280},height:{ideal:lite?540:720,max:720},frameRate:{ideal:lite?24:30,max:30}}}).then(function(s){
-    stopCam();stream=s;track=s.getVideoTracks()[0];v.srcObject=s;v.play().catch(function(){});
+    width:{ideal:vw},height:{ideal:vh},frameRate:{ideal:lite?24:30,max:30}}}).then(function(s){
+    stopCam();stream=s;track=s.getVideoTracks()[0];v.srcObject=s;ic=null;try{if(window.ImageCapture)ic=new ImageCapture(track)}catch(_){}v.play().catch(function(){});
     $('gate').hidden=true;say('');hwMax=1;hasExp=false;$('expW').hidden=true;$('bTorch').hidden=true;
     try{
       var cap=track.getCapabilities&&track.getCapabilities();
@@ -379,8 +390,11 @@ document.addEventListener('visibilitychange',function(){
   if(!on('pauseHidden')||still)return;
   if(document.hidden){stopCam()}else if(!stream){startCam()}
 });
+$('rat43').onclick=function(){ratio='43';if(still)updateMode();else startCam()};
+$('rat169').onclick=function(){ratio='169';if(still)updateMode();else startCam()};
+$('bFull').onclick=function(){try{if(document.fullscreenElement){document.exitFullscreen()}else{document.documentElement.requestFullscreen()}}catch(e){say('Máy không cho toàn màn hình.')}};
 $('gBtn').onclick=startCam;
-$('bCam').onclick=function(){if(still){startCam();return}facing=facing==='environment'?'user':'environment';startCam()};
+$('bCam').onclick=function(){if(still){startCam();return}facing=facing==='environment'?'user':'environment';$('bCam').className='ib'+(facing==='user'?' on':'');startCam()};
 $('ultraLite').onchange=function(){if(!still)startCam()};
 
 /* ===== cài đặt và nút nhanh ===== */
@@ -410,7 +424,7 @@ function score(d,w,h){
   for(var y=1;y<h-1;y++)for(var x=1;x<w-1;x++){var p=y*w+x,l=4*g[p]-g[p-1]-g[p+1]-g[p-w]-g[p+w];s+=l;s2+=l*l;c++}
   var m=s/c;return s2/c-m*m;
 }
-$('shot').onclick=function(){
+function shootVideo(){
   var gpu=useGL&&glOk,t,w,h;
   if(gpu){render();t=glc;w=glc.width;h=glc.height}
   else if(still){t=im;w=im.naturalWidth;h=im.naturalHeight}
@@ -425,7 +439,7 @@ $('shot').onclick=function(){
   $('shot').disabled=true;if(n>1)say('Giữ yên máy...');
   function paint(){bx.filter=gpu?'none':cssFilter();bx.drawImage(t,sx0,sy0,cw,ch,0,0,outW,outH)}
   function done(){
-    lastPhoto=best.toDataURL('image/jpeg',0.92);
+    lastPhoto=mirrorIf(best).toDataURL('image/jpeg',0.92);
     $('out').src=lastPhoto;$('thumb').style.backgroundImage='url('+lastPhoto+')';
     $('rinfo').textContent=outW+'x'+outH+' · nhấn giữ ảnh để lưu';
     $('res').hidden=false;$('shot').disabled=false;say('');
@@ -440,6 +454,52 @@ $('shot').onclick=function(){
     if(++i<n){setTimeout(step,80)}else{done()}
   })();
 };
+function mirrorIf(c){
+  if(facing!=='user'||!on('mirror')||still)return c;
+  var o=document.createElement('canvas');o.width=c.width;o.height=c.height;var x=o.getContext('2d');x.translate(c.width,0);x.scale(-1,1);x.drawImage(c,0,0);return o;
+}
+function gradeCanvas(c,xs){
+  if(on('raw'))return c;
+  var o=document.createElement('canvas');o.width=c.width;o.height=c.height;
+  if(!(useGL&&glOk)){var x=o.getContext('2d');x.filter=cssFilter();x.drawImage(c,0,0);return o}
+  glc.width=c.width;glc.height=c.height;gl.viewport(0,0,c.width,c.height);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texs[idx]);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,c);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texs[1-idx]);gl.activeTexture(gl.TEXTURE0);
+  setU(c.width,c.height,false,false,xs);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  o.getContext('2d').drawImage(glc,0,0);hasPrev=false;return o;
+}
+function finishHi(img){
+  var w0=img.naturalWidth,h0=img.naturalHeight,gmax=glOk?gl.getParameter(gl.MAX_TEXTURE_SIZE):4096,cap=Math.min(3000,gmax);
+  var z=Math.max(1,Z/hw),cw=w0/z,ch=h0/z,sx0=(w0-cw)/2,sy0=(h0-ch)/2,k=Math.min(1,cap/Math.max(cw,ch)),ow=Math.round(cw*k),oh=Math.round(ch*k);
+  var c=document.createElement('canvas');c.width=ow;c.height=oh;c.getContext('2d').drawImage(img,sx0,sy0,cw,ch,0,0,ow,oh);
+  URL.revokeObjectURL(img.src);
+  var out=gradeCanvas(c,Math.min(0.6,(z-1)*0.12));
+  lastPhoto=mirrorIf(out).toDataURL('image/jpeg',0.95);
+  $('out').src=lastPhoto;$('thumb').style.backgroundImage='url('+lastPhoto+')';
+  $('rinfo').textContent=ow+'x'+oh+' · siêu nét · nhấn giữ ảnh để lưu';
+  $('res').hidden=false;$('shot').disabled=false;shooting=false;say('');
+}
+$('shot').onclick=function(){
+  if(shooting)return;
+  if(still||!ic||!on('hq')||!track){shootVideo();return}
+  shooting=true;$('shot').disabled=true;say('Giữ yên máy...');
+  var t0=Date.now();
+  function snap(){
+    say('Đang chụp siêu nét...');
+    var opt={};
+    ic.getPhotoCapabilities().then(function(c){
+      if(c.imageWidth&&c.imageHeight){opt.imageWidth=c.imageWidth.max;opt.imageHeight=c.imageHeight.max}
+    }).catch(function(){}).then(function(){return ic.takePhoto(opt)}).then(function(blob){
+      return new Promise(function(res,rej){var img=new Image();img.onload=function(){res(img)};img.onerror=rej;img.src=URL.createObjectURL(blob)});
+    }).then(finishHi).catch(function(){shooting=false;$('shot').disabled=false;say('');shootVideo()});
+  }
+  (function wait(){
+    if(on('steady')&&on('stab')&&mot>0.5&&Date.now()-t0<800){setTimeout(wait,60);return}
+    snap();
+  })();
+};
 $('thumb').onclick=function(){if(lastPhoto){$('out').src=lastPhoto;$('res').hidden=false}else{say('Chưa có ảnh nào. Bấm nút tròn để chụp.')}};
 $('rClose').onclick=function(){$('res').hidden=true};
 
@@ -451,7 +511,7 @@ $('file').onchange=function(){
     var k=Math.min(1,1600/im.naturalWidth);
     stillCv=document.createElement('canvas');stillCv.width=Math.round(im.naturalWidth*k);stillCv.height=Math.round(im.naturalHeight*k);
     stillCv.getContext('2d').drawImage(im,0,0,stillCv.width,stillCv.height);
-    ag=1;updateMode();say('Đang xem ảnh có sẵn. Bấm 🔄 để quay lại camera.');
+    ag=1;updateMode();say('Đang xem ảnh có sẵn. Bấm 🤳 để quay lại camera.');
   };
   im.src=URL.createObjectURL(f);
 };
